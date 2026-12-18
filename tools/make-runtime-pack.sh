@@ -44,7 +44,8 @@ RES="$TMP/build/头条小精灵.app/Contents/Resources"
 # 组件能力版本：外壳里 REQUIRED_RUNTIME_LEVEL 比它高就会静默重装一次。
 # 4 = 修矩阵批量校验/daysLeft 会话cookie/浏览器链（3 = 补齐顶层脚本）。
 # 5 = 桌面端 /mcp 端点（MCP SDK + CLI 运行时依赖进包）。
-printf '5\n' > "$RES/.runtime-level"
+# 6 = 浏览器组件下载补齐完整 Chromium（CLI 发视频必需，只有 headless shell 会报 Executable doesn't exist）。
+printf '6\n' > "$RES/.runtime-level"
 [ -d "$RES" ] || { echo "没有生成 Resources，退出"; exit 1; }
 
 mkdir -p "$OUT"

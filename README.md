@@ -108,6 +108,19 @@ http://127.0.0.1:18765/mcp
 `zod` 的 v3 与 v4-mini 入口，以及 `@openclaw-cn/toutiao-ops` CLI 的 `commander`/`marked`，
 否则 `/mcp` 或走 CLI 的 15 个工具会报 `Cannot find module`。
 
+## 浏览器内核：两套都要装
+
+工作台的抓取用 `chromium_headless_shell-*`，而 CLI 发视频用完整 `chromium-*`
+（playwright-extra 默认找 `Google Chrome for Testing.app`）。只装前者会报：
+
+```
+Executable doesn't exist at .../chromium-1255/chrome-mac-x64/Google Chrome for Testing.app/...
+```
+
+工作台「设置 → 浏览器组件 → 下载组件」（`/api/browser/install`）现在会同时下载并校验这两套，
+约 300MB，组件 level 6。老客户端可把 `tools/fix-client-browser.command` 发给对方双击运行，
+它会用安装包内置 Node 与 playwright-core CLI 补齐两套内核；完成后需退出并重新打开小精灵。
+
 ## SKILL.md 与 MCP 的关系
 
 `SKILL.md` 是给 AI 客户端看的技能说明（工作流程、登录前提、风控注意点），**运行时不是必需**：

@@ -2091,20 +2091,22 @@ async function renderSettings(){
   kernelRefresh();
 }
 
-// ── 浏览器组件：内核不随包（217MB 太大），缺了就用系统 Chrome 或一键下载 ──
+// ── 浏览器组件：内核不随包，缺了就一键下载（无头内核 + 完整 Chromium 两套）──
 let KERNEL_POLL=null;
 async function kernelRefresh(){
   const d=await api('/api/browser/status').catch(()=>null);
   const stat=$('#kernelStat'); if(!stat)return null;
   if(!d){stat.textContent='读取状态失败';return null;}
-  if(d.mode==='bundled') stat.innerHTML=`已随包内置${d.sizeMB?`（${d.sizeMB} MB）`:''}，自动发布开箱可用。`;
+  const need=d.needsDownload||d.mode==='missing';
+  if(need&&d.mode!=='missing'&&d.mode!=='system') stat.innerHTML=`<b style="color:#d9534f">缺完整 Chromium</b>：抓取能用，但发视频会报「Executable doesn't exist at .../chromium-1255/.../Google Chrome for Testing.app」。点「下载组件」补齐（约 200MB）。`;
+  else if(d.mode==='bundled') stat.innerHTML=`已随包内置${d.sizeMB?`（${d.sizeMB} MB）`:''}，自动发布开箱可用。`;
   else if(d.mode==='downloaded') stat.innerHTML=`已下载组件${d.sizeMB?`（${d.sizeMB} MB，存在 ${esc(d.path||'')}）`:''}，自动发布开箱可用。`;
-  else if(d.mode==='system') stat.innerHTML=`复用系统浏览器：<code>${esc((d.path||'').split('/').slice(-3).join('/'))}</code>，不用下载。`;
-  else stat.innerHTML=`<b style="color:#d9534f">未安装</b>。扫码登录兜底、自动发布需要浏览器内核；点「下载组件」（约 90MB）即可，装个 Google Chrome 也能免下载。`;
+  else if(d.mode==='system') stat.innerHTML=`复用系统浏览器：<code>${esc((d.path||'').split('/').slice(-3).join('/'))}</code>；但发视频仍需要完整 Chromium${d.fullReady?'（已就绪）':'，点「下载组件」补齐（约 200MB）'}。`;
+  else stat.innerHTML=`<b style="color:#d9534f">未安装</b>。扫码登录兜底、自动发布需要浏览器内核；点「下载组件」（约 300MB，无头内核 + 完整 Chromium）即可。`;
   const btn=$('#kernelBtn');
   if(btn){
     const busy=d.job&&d.job.running;
-    btn.style.display=(d.mode==='missing'||busy)?'':'none';
+    btn.style.display=(need||busy)?'':'none';
     btn.disabled=!!busy;
     btn.textContent=busy?'下载中…':'下载组件';
   }
@@ -2209,7 +2211,7 @@ async function qrLogin(){
     // 缺浏览器内核时别只报错：直接指路到设置页的「浏览器组件」下载
     const need=/内核|NO_BROWSER|browser/i.test(msg);
     box.innerHTML=`<div class="hint">启动失败：${esc(msg)}`
-      +(need?'<br>去「设置 → 浏览器组件」点「下载组件」（约 90MB），或本机装个 Google Chrome 就能直接用。':'')
+      +(need?'<br>去「设置 → 浏览器组件」点「下载组件」（约 300MB，会同时装无头内核与发视频用的完整 Chromium）。':'')
       +'</div>';
     return;
   }

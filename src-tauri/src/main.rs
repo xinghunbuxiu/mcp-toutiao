@@ -2649,7 +2649,8 @@ fn shell_media_source(exe: &std::path::Path) -> Option<String> {
 /// 3 = 补齐 activity-auto/activity-tools/strategy-engine/strategy-review/account-* 顶层脚本。
 /// 4 = 修矩阵批量校验误报失败、daysLeft 会话 cookie 误判、fs-extra 浏览器链。
 /// 5 = 桌面端新增 /mcp（Streamable HTTP，45 个工具）并把 MCP SDK 与 toutiao-ops CLI 打回运行时。
-const REQUIRED_RUNTIME_LEVEL: u32 = 5;
+/// 6 = 浏览器组件下载同时装无头内核与完整 Chromium（CLI 发视频必需）。
+const REQUIRED_RUNTIME_LEVEL: u32 = 6;
 
 fn runtime_level(root: &std::path::Path) -> u32 {
     std::fs::read_to_string(root.join(".runtime-level"))

@@ -138,5 +138,8 @@ node comment-tools.mjs --reply "好听" --content "谢谢支持！"
 ## 使用前提
 
 1. 首次需扫码登录，并把会话存成 state.json
-2. 发布走真实浏览器流程，单条 1~3 分钟
-3. 视频草稿发布按钮在 `/profile_v4/xigua/upload-video` 页面，需精确匹配「发布」按钮（避免命中「发布视频」标题）
+2. 浏览器内核要装两套：工作台抓取用 `chromium_headless_shell-*`，CLI 发视频用完整 `chromium-*`。
+   只装前者会报 `Executable doesn't exist at .../chromium-1255/.../Google Chrome for Testing.app`，
+   去工作台「设置 → 浏览器组件 → 下载组件」补齐，或对老客户端发 `tools/fix-client-browser.command`。
+3. 发布走真实浏览器流程，单条 1~3 分钟
+4. 视频草稿发布按钮在 `/profile_v4/xigua/upload-video` 页面，需精确匹配「发布」按钮（避免命中「发布视频」标题）

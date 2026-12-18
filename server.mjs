@@ -763,18 +763,40 @@ const server = http.createServer(async (req, res) => {
       const push = (s) => { log.push(String(s).slice(0, 300)); if (log.length > 80) log.shift(); };
 
       // 版本与包名都从 playwright-core 的 browsers.json 取，升级驱动不用改这里
-      let meta = { revision: '1255', browserVersion: '' };
+      let headlessRev = '1255', fullRev = '1255', browserVersion = '';
       try {
         const j = JSON.parse(readFileSync(path.join(__dirname, 'node_modules', 'playwright-core', 'browsers.json'), 'utf8'));
-        const b = (j.browsers || []).find((x) => x.name === 'chromium-headless-shell');
-        if (b) meta = { revision: b.revision, browserVersion: b.browserVersion };
+        const h = (j.browsers || []).find((x) => x.name === 'chromium-headless-shell');
+        const c = (j.browsers || []).find((x) => x.name === 'chromium');
+        if (h) { headlessRev = h.revision; browserVersion = h.browserVersion; }
+        if (c) { fullRev = c.revision; browserVersion = c.browserVersion; }
       } catch {}
       const plat = (() => {
         if (process.platform === 'darwin') return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
         if (process.platform === 'win32') return 'win64';
         return process.arch === 'arm64' ? 'linux-arm64' : 'linux';
       })();
-      const pkg = `chrome-headless-shell-${plat}.zip`;
+
+      // 两套内核都要装：
+      //   headless shell 给工作台抓取用；完整 Chromium 给 CLI 发视频用。
+      //   只有前者时，发视频会报 Executable doesn't exist at .../chromium-1255/.../Google Chrome for Testing.app
+      const specs = [
+        {
+          key: 'headless', label: '无头内核', pkg: `chrome-headless-shell-${plat}.zip`,
+          target: `chromium_headless_shell-${headlessRev}`, totalMB: 101,
+          execRel: path.join(`chrome-headless-shell-${plat}`,
+            process.platform === 'win32' ? 'chrome-headless-shell.exe' : 'chrome-headless-shell'),
+          ready: (d) => kernel.kernelReady(d),
+        },
+        {
+          key: 'full', label: '完整 Chromium（发视频用）', pkg: `chrome-${plat}.zip`,
+          target: `chromium-${fullRev}`, totalMB: 203,
+          execRel: process.platform === 'darwin'
+            ? path.join(`chrome-${plat}`, 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing')
+            : path.join(`chrome-${plat}`, process.platform === 'win32' ? 'chrome.exe' : 'chrome'),
+          ready: (d) => kernel.fullChromiumReady(d),
+        },
+      ];
 
       // 下载源顺序：用户指定 → 国内镜像 → 官方。
       // 用 curl 而不是 Playwright 自带下载器：后者不读系统代理，国内直连会一直挂着。
@@ -784,12 +806,7 @@ const server = http.createServer(async (req, res) => {
         'https://cdn.playwright.dev',
       ].filter((v, i, a) => v && a.indexOf(v) === i);
 
-      const target = path.join(dir, `chromium_headless_shell-${meta.revision}`);
-      const zip = path.join(os.tmpdir(), `tt-kernel-${Date.now()}.zip`);
       const rmrf = (p) => { try { rmSync(p, { recursive: true, force: true }); } catch {} };
-      const joinExec = (base, p) => path.join(base, `chrome-headless-shell-${p}`,
-        process.platform === 'win32' ? 'chrome-headless-shell.exe' : 'chrome-headless-shell');
-
       const run = (cmd, argv, opts = {}) => new Promise((resolve) => {
         const c = spawn(cmd, argv, { stdio: ['ignore', 'pipe', 'pipe'], ...opts });
         let err = '';
@@ -800,47 +817,54 @@ const server = http.createServer(async (req, res) => {
       });
 
       (async () => {
-        let done = false;
-        for (const host of hosts) {
-          state.host = host;
-          const url = `${host}/builds/cft/${meta.browserVersion}/${plat}/${pkg}`;
-          log.length = 0;
-          push(`下载源：${host}`);
-          push(url);
-          // 每秒报一次已下载大小，界面能看出在动
-          try { unlinkSync(zip); } catch {}
-          const tick = setInterval(() => {
-            try {
-              const sz = statSync(zip).size;
-              state.gotMB = Math.round(sz / 1048576);
-              state.totalMB = state.totalMB || 101;
-            } catch {}
-          }, 1000);
-          const r = await run('curl', ['-fL', '--retry', '2', '--connect-timeout', '20',
-            '--speed-time', '60', '--speed-limit', '4096', '-o', zip, url]);
-          clearInterval(tick);
-          if (r.code !== 0) { push(`这个源没下成（curl exit ${r.code}），换下一个`); continue; }
-          try { state.gotMB = Math.round(statSync(zip).size / 1048576); } catch {}
+        const missing = [];
+        for (const spec of specs) {
+          const target = path.join(dir, spec.target);
+          if (spec.ready(dir)) { push(`${spec.label}已就绪，跳过`); continue; }
+          const zip = path.join(os.tmpdir(), `tt-kernel-${spec.key}-${Date.now()}.zip`);
+          let done = false;
+          for (const host of hosts) {
+            state.host = host;
+            state.totalMB = spec.totalMB;
+            const url = `${host}/builds/cft/${browserVersion}/${plat}/${spec.pkg}`;
+            push(`${spec.label}：下载源 ${host}`);
+            push(url);
+            // 每秒报一次已下载大小，界面能看出在动
+            try { unlinkSync(zip); } catch {}
+            const tick = setInterval(() => {
+              try {
+                state.gotMB = Math.round(statSync(zip).size / 1048576);
+              } catch {}
+            }, 1000);
+            const r = await run('curl', ['-fL', '--retry', '2', '--connect-timeout', '20',
+              '--speed-time', '60', '--speed-limit', '4096', '-o', zip, url]);
+            clearInterval(tick);
+            if (r.code !== 0) { push(`这个源没下成（curl exit ${r.code}），换下一个`); continue; }
+            try { state.gotMB = Math.round(statSync(zip).size / 1048576); } catch {}
 
-          push('下载完成，开始解压…');
-          try { rmrf(target); } catch {}
-          mkdirSync(target, { recursive: true });
-          const uz = await run('unzip', ['-q', '-o', zip, '-d', target]);
-          if (uz.code !== 0) { push('解压失败，换下一个源'); continue; }
-          try { writeFileSync(path.join(target, 'INSTALLATION_COMPLETE'), ''); } catch {}
-          try { chmodSync(joinExec(target, plat), 0o755); } catch {}
-          try { unlinkSync(zip); } catch {}
+            push('下载完成，开始解压…');
+            rmrf(target);
+            mkdirSync(target, { recursive: true });
+            const uz = await run('unzip', ['-q', '-o', zip, '-d', target]);
+            if (uz.code !== 0) { push('解压失败，换下一个源'); continue; }
+            try { writeFileSync(path.join(target, 'INSTALLATION_COMPLETE'), ''); } catch {}
+            try { chmodSync(path.join(target, spec.execRel), 0o755); } catch {}
+            try { unlinkSync(zip); } catch {}
 
-          if (kernel.kernelStatus(__dirname).mode !== 'missing') { done = true; break; }
-          push('解压后仍未识别到内核，换下一个源');
+            if (spec.ready(dir)) { done = true; break; }
+            push('解压后仍未识别到内核，换下一个源');
+          }
+          state.gotMB = 0;
+          state.totalMB = 0;
+          if (!done) missing.push(spec.label);
         }
         state.running = false;
-        state.ok = done;
-        if (!done) {
-          state.error = '所有下载源都没成功。可以装个 Google Chrome 免下载，或用 PLAYWRIGHT_DOWNLOAD_HOST 指定镜像。';
+        state.ok = missing.length === 0;
+        if (!state.ok) {
+          state.error = `以下组件没下下来：${missing.join('、')}。可检查网络，或用 PLAYWRIGHT_DOWNLOAD_HOST 指定镜像后重试。`;
           bubble.say('浏览器组件没下下来：' + state.error, { kind: 'task' });
         } else {
-          bubble.say('浏览器组件已就绪，自动发布可用', { kind: 'task' });
+          bubble.say('浏览器组件已就绪，扫码登录与自动发布都可用', { kind: 'task' });
         }
       })();
 
