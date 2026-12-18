@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  /* 配色对齐工作台品牌（红橘强调），底色统一成石墨中性色，
+     不再用蓝色石板灰——之前菜单和 addacct(紫)/compose(绿) 各走各的色。 */
+  :root{
+    --panel1:#1c1f27; --panel2:#14161c;
+    --line:#2b3038; --line2:#23272f;
+    --txt:#e9ecf1; --muted:#939baa; --faint:#6d7583;
+    --accent:#ff6b4a; --accent-dim:#ff6b4a22;
+    --hover:#242833; --sel:#2b2f3a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:transparent;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    user-select:none;-webkit-font-smoothing:antialiased}
+  .panel{position:relative;width:100%;height:100%;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,var(--panel1),var(--panel2));
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 24px 64px rgba(0,0,0,.58),0 2px 10px rgba(0,0,0,.42);
+    animation:panelIn .17s cubic-bezier(.2,.9,.3,1.1) both}
+  @keyframes panelIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+
+  /* ── 账号头 ─────────────────────────────────────────── */
+  .hd{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line2);
+    -webkit-app-region:drag;cursor:default}
+  .ava{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--accent),#d1452a);color:#fff;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px #ff6b4a33}
+  .who{flex:1;min-width:0}
+  .who b{display:block;font-size:13px;font-weight:600;color:var(--txt);line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who span{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);margin-top:1px}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--faint);flex:none}
+  .dot.ok{background:#3ecf8e;box-shadow:0 0 6px #3ecf8e88}
+  .dot.warn{background:#f0a92f}
+  .dot.bad{background:#e5544b}
+  .act{display:flex;gap:2px;-webkit-app-region:no-drag}
+  .act div{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:var(--faint);
+    cursor:pointer;transition:.15s}
+  .act div:hover{background:var(--hover);color:var(--txt)}
+  /* 所有图标统一走线性描边，否则 <use> 出来的路径按默认 fill:black 填成一坨黑点 */
+  .panel svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .act svg{width:14px;height:14px}
+
+  /* ── 内容区 ─────────────────────────────────────────── */
+  .body{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 10px 10px;
+    scrollbar-width:thin;scrollbar-color:#333945 transparent}
+  .body::-webkit-scrollbar{width:6px}
+  .body::-webkit-scrollbar-thumb{background:#333945;border-radius:3px}
+  .body::-webkit-scrollbar-track{background:transparent}
+
+  .grp{display:flex;align-items:center;gap:7px;margin:11px 4px 5px}
+  .grp b{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--faint);white-space:nowrap}
+  .grp i{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  /* 默认必须可见：入场动画只做锦上添花。
+     之前用 animation+delay+both 把初始态设在 opacity:0，动画一旦没跑（无头渲染、
+     窗口显示时机、动画被系统减弱）整片菜单就是空的。 */
+  .it{position:relative;display:flex;align-items:center;gap:7px;height:30px;padding:0 7px;
+    border-radius:8px;cursor:pointer;color:var(--muted);
+    transition:background .13s,color .13s}
+  .panel.ready .it{animation:itIn .2s ease both;animation-delay:calc(var(--i) * 12ms)}
+  @keyframes itIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .it:hover{background:var(--hover);color:var(--txt)}
+  .it.sel{background:var(--sel);color:var(--txt);box-shadow:inset 0 0 0 1px #3a4150}
+  .it svg{width:15px;height:15px;flex:none;stroke:currentColor;stroke-width:1.7;
+    fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+  .it:hover svg,.it.sel svg{opacity:1;color:var(--accent)}
+  .it span{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it .bd{margin-left:auto;font-size:9.5px;line-height:1;padding:2px 5px;border-radius:6px;
+    background:var(--accent);color:#fff;font-weight:600;flex:none}
+  .it .bd.gray{background:#343a46;color:var(--muted)}
+
+  /* ── 底部快捷 ───────────────────────────────────────── */
+  .ft{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line2);
+    background:#14161b}
+  .pill{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:26px;
+    border-radius:7px;background:#1e222a;border:1px solid #282d36;color:var(--muted);
+    font-size:11px;cursor:pointer;transition:.14s;white-space:nowrap}
+  .pill:hover{background:#262b34;border-color:#3a4150;color:var(--txt)}
+  .pill svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.8;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .pill.on{color:var(--accent);border-color:#ff6b4a44;background:#ff6b4a14}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.6 12 3.5l9 7.1"/><path d="M5.6 9.6V20h12.8V9.6"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12.5h3.6l2.2-6 3.6 12 2.4-6H21"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.6 6.2l1.4 1.4L7.6 5"/><path d="M3.6 12.2l1.4 1.4 2.6-2.6"/><path d="M3.6 18.2l1.4 1.4 2.6-2.6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.2 21 8l-9 4.8L3 8l9-4.8z"/><path d="M3 13.1l9 4.8 9-4.8"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3.2 8.2 12 3.5l8.8 4.7v7.6L12 20.5l-8.8-4.7V8.2z"/><path d="M3.2 8.2 12 13l8.8-4.8M12 13v7.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3.5 3.4 10.6l7 2.9 2.9 7L21 3.5z"/><path d="M10.4 13.5 21 3.5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M7.6 5v14M16.4 5v14M3 12h4.6M16.4 12H21"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.2 13.8 9 19.5 10.8 13.8 12.6 12 18.4 10.2 12.6 4.5 10.8 10.2 9 12 3.2z"/><path d="M18.6 16.4l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5.2h16v10.4H9.2L4 19.4V5.2z"/><path d="M8 9.2h8M8 12.4h5"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.4a4 4 0 0 1-8 0V4z"/><path d="M8 5.6H5.2v1.2A3.2 3.2 0 0 0 8.4 10"/><path d="M16 5.6h2.8v1.2A3.2 3.2 0 0 1 15.6 10"/><path d="M12 12.4v3.8M9 20h6"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.4"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1"/><path d="M9.6 3v3M14.4 3v3M9.6 18v3M14.4 18v3M3 9.6h3M3 14.4h3M18 9.6h3M18 14.4h3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 7.5l2.2 1.3M17.3 15.2l2.2 1.3M4.5 16.5l2.2-1.3M17.3 8.8l2.2-1.3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="7" height="7" rx="1.6"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.6"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.6"/><rect x="13.6" y="13.6" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.4" height="6.4" rx="1.4"/><rect x="14.1" y="3.5" width="6.4" height="6.4" rx="1.4"/><rect x="3.5" y="14.1" width="6.4" height="6.4" rx="1.4"/><path d="M14.1 14.4h2.7v2.6M20.5 14.1v6.4h-3.6"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.2 12a8.2 8.2 0 1 1-2.5-5.9"/><path d="M20.6 4.2v4.4h-4.4"/></symbol>
+  <symbol id="i-clap" viewBox="0 0 24 24"><path d="M3.4 9.6h17.2v9.2a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6V9.6z"/><path d="M3.4 9.6 5.6 3.8l3.6 1.5-2.1 4.3M11 6.2l3.5 1.4-2.2 2M14.5 7.6l3.6-3.8"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.4v8"/><path d="M7 6.6a7.6 7.6 0 1 0 10 0"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.2 2.4 3.4 5.3 3.4 8.4S14.2 18 12 20.4C9.8 18 8.6 15.1 8.6 12S9.8 6 12 3.6z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+</svg>
+
+<div class="panel">
+  <div class="hd">
+    <div class="ava" id="ava">头</div>
+    <div class="who">
+      <b id="acctName">主账号</b>
+      <span><i class="dot" id="sDot"></i><em id="acctSub" style="font-style:normal">正在读取…</em></span>
+    </div>
+    <div class="act">
+      <div id="btnGear" title="设置"><svg><use href="#i-gear"/></svg></div>
+      <div id="btnClose" title="关闭"><svg><use href="#i-x"/></svg></div>
+    </div>
+  </div>
+  <div class="body" id="body"></div>
+  <div class="ft">
+    <div class="pill" data-act="compose"><svg><use href="#i-clap"/></svg>快速出片</div>
+    <div class="pill" data-act="browser"><svg><use href="#i-globe"/></svg>头条后台</div>
+    <div class="pill" data-act="restart"><svg><use href="#i-power"/></svg>重启</div>
+  </div>
+</div>
+
+<script>
+/* 在 Tauri 里走 IPC；直接用浏览器打开（调试/预览）时降级成同源请求 + 普通跳转，
+   这样排版和真实数据都能在没有桌面壳的情况下核对。 */
+const TAURI = !!window.__TAURI_INTERNALS__;
+const I = (a, b) => TAURI ? window.__TAURI_INTERNALS__.invoke(a, b) : Promise.resolve(null);
+const hide = () => { if (TAURI) return I('hide_float_menu'); try { window.close(); } catch {} };
+async function baseUrl(){
+  if (TAURI) { try { const b = await I('server_base'); if (b) return b; } catch {} }
+  return location.origin;
+}
+
+/* 菜单与工作台侧栏保持同一套分组，不再各写一套。
+   route → 打开工作台对应页面；act → 直接执行。 */
+const GROUPS = [
+  { g:'运营', items:[
+    { i:'home',   n:'总览',     route:'home' },
+    { i:'pulse',  n:'数据诊断', route:'diagnose' },
+    { i:'task',   n:'任务表',   route:'tasks', badge:'tasks' },
+  ]},
+  { g:'内容', items:[
+    { i:'layers', n:'作品',     route:'content' },
+    { i:'box',    n:'草稿箱',   route:'draftbox' },
+    { i:'send',   n:'发布队列', route:'drafts' },
+    { i:'film',   n:'视频制作', route:'video' },
+    { i:'spark',  n:'选题灵感', route:'ideas' },
+  ]},
+  { g:'互动', items:[
+    { i:'msg',    n:'评论',     route:'comments' },
+    { i:'trophy', n:'活动',     route:'activity' },
+  ]},
+  { g:'策略', items:[
+    { i:'cpu',    n:'AI 决策台', route:'brain' },
+    { i:'gear',   n:'设置',      route:'settings' },
+  ]},
+  { g:'账号', items:[
+    { i:'grid',   n:'矩阵总览',  route:'matrix', badge:'matrix' },
+    { i:'plus',   n:'添加账号',  act:'addacct' },
+    { i:'qr',     n:'扫码登录',  act:'login' },
+    { i:'sync',   n:'同步登录态', act:'sync' },
+  ]},
+];
+
+function icon(k){ return `<svg><use href="#i-${k}"/></svg>`; }
+
+function render(){
+  const body = document.getElementById('body');
+  let idx = 0;
+  body.innerHTML = GROUPS.map(gr => `
+    <div class="grp"><b>${gr.g}</b><i></i></div>
+    <div class="grid">${gr.items.map(it => {
+      const k = idx++;
+      return `<div class="it" data-k="${k}" style="--i:${k}" data-route="${it.route||''}" data-act="${it.act||''}">
+        ${icon(it.i)}<span>${it.n}</span>${it.badge?`<em class="bd" data-bd="${it.badge}" style="display:none"></em>`:''}
+      </div>`;
+    }).join('')}</div>`).join('');
+  body.querySelectorAll('.it').forEach(el => {
+    el.addEventListener('click', () => fire(el.dataset.route, el.dataset.act));
+    el.addEventListener('mouseenter', () => select(+el.dataset.k));
+  });
+}
+
+async function fire(route, act){
+  try{
+    if (!TAURI) {                       // 浏览器预览：直接跳转对应页面
+      if (route) location.href = (await baseUrl()) + '/#' + route;
+      return;
+    }
+    if (route) await I('open_view', { view: route });
+    else if (act === 'addacct') { await I('show_add_account'); return hide(); }
+    else if (act === 'login')   { await I('open_view', { view:'login' }); }
+    else if (act === 'sync') {
+      // 这条以前吞掉返回值，失败了也看不出来；同步只对当前账号有效
+      const r = await I('sync_login_cookies', { account: null });
+      if (r && r.ok === false) await I('show_toast', { message: '同步登录态失败：' + (r.error || '未知'), kind: 'err' });
+      else if (r) await I('show_toast', { message: `已同步 ${r.cookies || 0} 条登录凭证` });
+    }
+  }catch(e){}
+  hide();
+}
+
+/* ── 键盘：↑↓←→ 走格、Enter 执行、Esc 关闭 ── */
+let SEL = -1;
+function items(){ return [...document.querySelectorAll('.it')]; }
+function select(k){
+  const all = items(); if(!all.length) return;
+  SEL = Math.max(0, Math.min(all.length - 1, k));
+  all.forEach((el, i) => el.classList.toggle('sel', i === SEL));
+  all[SEL].scrollIntoView({ block:'nearest' });
+}
+document.addEventListener('keydown', e => {
+  const all = items(); const cols = 2;
+  if (e.key === 'Escape') return hide();
+  if (e.key === 'Enter' || e.key === ' ') {
+    if (SEL < 0) return;
+    const el = all[SEL]; if (el) fire(el.dataset.route, el.dataset.act);
+    e.preventDefault(); return;
+  }
+  const map = { ArrowDown: cols, ArrowUp: -cols, ArrowRight: 1, ArrowLeft: -1 };
+  if (map[e.key] != null) {
+    e.preventDefault();
+    select(SEL < 0 ? 0 : SEL + map[e.key]);
+  }
+});
+
+/* ── 头部与角标：读真实账号/待办，菜单不再是死的 ── */
+async function load(){
+  const base = await baseUrl();
+  const sub = document.getElementById('acctSub');
+  const dot = document.getElementById('sDot');
+  if (!base) { sub.textContent = '服务未就绪'; dot.className = 'dot warn'; return; }
+  try {
+    const ar = await fetch(base + '/api/accounts').then(r => r.json());
+    const list = ar.accounts || [];
+    const cur = list.find(a => a.active) || list[0];
+    if (!cur) { sub.textContent = '还没登记账号'; dot.className = 'dot warn'; return; }
+    document.getElementById('acctName').textContent = cur.label || cur.name;
+    const d = cur.session && cur.session.daysLeft;
+    if (d > 0) { dot.className = 'dot ' + (d <= 3 ? 'warn' : 'ok'); sub.textContent = `登录剩 ${d} 天`; }
+    else { dot.className = 'dot bad'; sub.textContent = '需重新扫码'; }
+    if (list.length > 1) sub.textContent += ` · 共 ${list.length} 个账号`;
+    const need = list.filter(a => !a.session || !(a.session.daysLeft > 0)).length;
+    if (need > 0) setBadge('matrix', need + '需扫码', true);
+    else setBadge('matrix', list.length + '个', false);
+
+    const tk = await fetch(base + '/api/tasks?account=' + encodeURIComponent(cur.name))
+      .then(r => r.json()).catch(() => null);
+    if (tk && tk.ok && tk.stat) {
+      const p = (tk.stat.pending || 0) + (tk.stat.failed || 0);
+      if (p > 0) setBadge('tasks', p, true);
+    }
+  } catch {
+    // 后端刚启动或还没起来：说清状态，别一直卡在「正在读取」
+    sub.textContent = '服务未就绪';
+    dot.className = 'dot warn';
+  }
+}
+function setBadge(kind, text, hot){
+  const el = document.querySelector(`[data-bd="${kind}"]`);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'bd' + (hot ? '' : ' gray');
+  el.style.display = '';
+}
+
+document.getElementById('btnGear').onclick = () => { I('open_view', { view:'settings' }).catch(()=>{}); hide(); };
+document.getElementById('btnClose').onclick = hide;
+document.querySelectorAll('.pill').forEach(p => {
+  p.onclick = async () => {
+    const a = p.dataset.act;
+    if (!TAURI) { if (a === 'browser') location.href = (await baseUrl()); return; }
+    if (a === 'compose') { I('show_compose').catch(()=>{}); return hide(); }
+    if (a === 'browser') { I('open_view', { view:'browser' }).catch(()=>{}); return hide(); }
+    if (a === 'restart') {
+      p.classList.add('on');
+      const ok = await I('restart_server').catch(() => false);
+      await I('show_toast', { message: ok ? '后端已重启' : '重启失败，看日志 sprite-app.log', kind: ok ? '' : 'err' });
+      return hide();
+    }
+  };
+});
+
+render();
+select(0);
+load();
+// 下一帧再加动画类：动画只是入场效果，失败也不影响可用性
+requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.panel').classList.add('ready')));
+window.addEventListener('blur', () => setTimeout(hide, 220));
+</script>
+</body>
+</html>

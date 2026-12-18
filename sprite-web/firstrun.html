@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>头条小精灵 · 首次准备</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+    font: 14px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: transparent;
+  }
+  .card {
+    width: 100%; height: 100%;
+    padding: 30px 34px;
+    display: flex; flex-direction: column; gap: 14px;
+    background: linear-gradient(160deg, #1c1f26 0%, #14161b 100%);
+    color: #e8eaf0;
+  }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .3px; }
+  .sub { margin: 0; font-size: 12.5px; color: #98a0b3; }
+  .bar {
+    height: 8px; border-radius: 99px; background: #2a2f3a; overflow: hidden; margin-top: 6px;
+  }
+  .bar > i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #4d8cff, #6ee7b7);
+    transition: width .35s ease;
+  }
+  .row { display: flex; justify-content: space-between; font-size: 12.5px; color: #98a0b3; }
+  .msg { font-size: 12.5px; color: #c7ccd8; min-height: 20px; word-break: break-all; }
+  .err {
+    display: none; padding: 10px 12px; border-radius: 8px;
+    background: rgba(255, 99, 99, .12); border: 1px solid rgba(255, 99, 99, .35);
+    color: #ffb4b4; font-size: 12.5px; word-break: break-all;
+  }
+  .foot { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+  button {
+    display: none; padding: 7px 16px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #4d8cff; color: #fff; font-size: 13px;
+  }
+  button:active { transform: translateY(1px); }
+  .hint { font-size: 11.5px; color: #6b7385; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>正在准备运行组件</h1>
+  <p class="sub">首次启动需要下载后端组件，装好之后每次打开都不再联网。</p>
+
+  <div class="bar"><i id="fill"></i></div>
+  <div class="row">
+    <span id="phase">连接分发源…</span>
+    <span id="pct">0%</span>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="err" id="err"></div>
+
+  <div class="foot">
+    <button id="retry">重试</button>
+    <span class="hint" id="hint">下载源可在「应用程序支持」里的 runtime-source.txt 修改</span>
+  </div>
+</div>
+
+<script>
+const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args || {});
+const $ = (id) => document.getElementById(id);
+const PHASES = {
+  manifest: '读取清单',
+  download: '下载组件',
+  verify:   '校验完整性',
+  extract:  '解压组件',
+  done:     '准备完成',
+  error:    '准备失败',
+};
+
+let stopped = false;
+let BASE = 'http://127.0.0.1:18765';
+
+async function resolveBase() {
+  try {
+    const b = await invoke('server_base');
+    if (typeof b === 'string' && b.startsWith('http')) BASE = b.replace(/\/+$/, '');
+  } catch (e) { /* 用默认值 */ }
+}
+
+async function tick() {
+  let s;
+  try {
+    s = await invoke('runtime_status');
+  } catch (e) {
+    $('msg').textContent = '状态读取失败：' + (e && e.message ? e.message : e);
+    setTimeout(tick, 800);
+    return;
+  }
+  if (stopped) return;
+
+  const phase = s.phase || '';
+  const total = Number(s.total) || 0;
+  const got = Number(s.got) || 0;
+  let pct = 0;
+  if (phase === 'download' && total > 0) pct = Math.min(99, Math.floor(got * 100 / total));
+  else if (phase === 'verify' || phase === 'extract') pct = 99;
+  else if (phase === 'done') pct = 100;
+
+  $('phase').textContent = PHASES[phase] || '准备中';
+  $('fill').style.width = pct + '%';
+  $('pct').textContent = pct + '%';
+
+  if (phase === 'download' && total > 0) {
+    $('msg').textContent =
+      (got / 1048576).toFixed(1) + 'MB / ' + (total / 1048576).toFixed(1) + 'MB';
+  } else if (s.message) {
+    $('msg').textContent = s.message;
+  }
+
+  if (phase === 'error') {
+    stopped = true;
+    $('err').style.display = 'block';
+    $('err').textContent = s.error || '未知错误';
+    $('retry').style.display = 'inline-block';
+    $('phase').textContent = '准备失败';
+    return;
+  }
+
+  if (phase === 'done') {
+    stopped = true;
+    $('msg').textContent = '正在打开工作台…';
+    waitServer();
+    return;
+  }
+
+  setTimeout(tick, 600);
+}
+
+// 服务起来需要一点时间，轮询到能响应再跳转
+async function waitServer() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(BASE + '/api/accounts', { cache: 'no-store' });
+      if (r.ok) { location.replace(BASE + '/'); return; }
+    } catch (e) { /* 还没起来 */ }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  $('msg').textContent = '组件已装好，但后端没起来。可点重试，或看 ~/.toutiao-ops/sprite-app.log。';
+  $('retry').style.display = 'inline-block';
+}
+
+$('retry').addEventListener('click', async () => {
+  $('err').style.display = 'none';
+  $('retry').style.display = 'none';
+  $('msg').textContent = '';
+  stopped = false;
+  try { await invoke('runtime_retry'); } catch (e) { $('msg').textContent = String(e); }
+  tick();
+});
+
+resolveBase();
+tick();
+</script>
+</body>
+</html>

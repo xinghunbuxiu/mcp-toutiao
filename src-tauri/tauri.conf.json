@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "头条小精灵",
+  "version": "1.0.0",
+  "identifier": "com.toutiao.sprite",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "frontendDist": "../sprite-web"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns"
+    ],
+    "resources": {
+      "../server.mjs": "server.mjs",
+      "../dashboard.html": "dashboard.html",
+      "../protocol.mjs": "protocol.mjs",
+      "../strategy-executor.mjs": "strategy-executor.mjs",
+      "../auth-qr.mjs": "auth-qr.mjs",
+      "../session-check.mjs": "session-check.mjs",
+      "../snapshot.mjs": "snapshot.mjs",
+      "../draft-queue.mjs": "draft-queue.mjs",
+      "../comment-tools.mjs": "comment-tools.mjs",
+      "../daily-report.mjs": "daily-report.mjs",
+      "../video-compose.py": "video-compose.py",
+      "../lib": "lib",
+      "../assets": "assets",
+      "../images": "images",
+      "../bin": "bin",
+      "../node_modules": "node_modules",
+      "../sprite-web": "sprite-web"
+    }
+  }
+}

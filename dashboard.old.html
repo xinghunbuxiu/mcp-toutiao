@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自媒体工作台</title>
+<style>
+  :root {
+    --bg:#f5f6f8; --card:#fff; --border:#e8eaed; --text:#1f2329; --muted:#8a9099;
+    --primary:#e8402a; --primary-soft:#fff1ef; --green:#18a058; --orange:#f0a020;
+    --blue:#3370ff; --shadow:0 1px 3px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.035);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .app{display:flex;min-height:100vh}
+
+  /* 侧边栏 */
+  .side{width:216px;background:#1e2229;color:#c9d0da;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .side .brand{padding:22px 18px 18px;display:flex;align-items:center;gap:11px;border-bottom:1px solid #2c313a}
+  .side .logo{width:36px;height:36px;border-radius:9px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+  .side .brand h1{font-size:15px;color:#fff;font-weight:650;letter-spacing:.3px}
+  .side .brand p{font-size:11px;color:#7d8693}
+  .nav{flex:1;padding:12px 10px;overflow-y:auto}
+  .nav-group{font-size:10.5px;color:#6b7480;padding:14px 10px 6px;letter-spacing:1px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:7px;cursor:pointer;font-size:13px;color:#aeb6c1;transition:.14s;margin-bottom:2px}
+  .nav-item:hover{background:#282d36;color:#fff}
+  .nav-item.active{background:var(--primary);color:#fff;font-weight:600}
+  .nav-item .ico{width:17px;text-align:center;font-size:14px}
+  .side .foot{padding:12px 16px;font-size:11px;color:#6b7480;border-top:1px solid #2c313a}
+
+  /* 主区 */
+  .main{flex:1;min-width:0;padding:26px 30px 60px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+  .topbar h2{font-size:20px;font-weight:650}
+  .topbar .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .status{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11.5px;color:var(--muted);box-shadow:var(--shadow)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#d0d3d8}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(24,160,88,.13)}
+  .dot.warn{background:var(--orange)}
+
+  .view{display:none;animation:fade .2s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
+  .card h3{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .grid{display:grid;gap:13px}
+  .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:760px){.side{width:64px}.side .brand h1,.side .brand p,.nav-item span:not(.ico),.nav-group,.side .foot{display:none}.nav-item{justify-content:center}.main{padding:20px 16px}.g4,.g3,.g2{grid-template-columns:1fr}}
+
+  .metric .label{font-size:12px;color:var(--muted)}
+  .metric .value{font-size:25px;font-weight:650;letter-spacing:-.4px;line-height:1.25;margin-top:3px}
+  .metric .sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .metric.hl .value{color:var(--primary)}
+
+  button{font-family:inherit;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:7px;padding:7px 14px;font-size:13px;transition:.14s}
+  button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  button.primary:hover:not(:disabled){background:#d53723;color:#fff}
+  button.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.blue:hover:not(:disabled){background:#285cdb;color:#fff}
+  button.sm{padding:4px 10px;font-size:12px;border-radius:6px}
+  button.danger{color:var(--primary)}
+
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input,textarea,select{width:100%;border:1px solid var(--border);border-radius:7px;padding:8px 11px;font-size:13px;font-family:inherit;outline:none;background:#fff;color:var(--text)}
+  input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+  textarea{resize:vertical;min-height:110px;line-height:1.7}
+  .row{display:flex;gap:12px}.row>*{flex:1;min-width:0}
+  .check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);margin:10px 0}
+  .check input{width:auto}
+  .form-actions{display:flex;gap:8px;margin-top:14px;align-items:center}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:11.5px;padding:9px 10px;border-bottom:1px solid var(--border)}
+  td{padding:10px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .cut{max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:11px;background:#f0f1f3;color:var(--muted)}
+  .tag.ok{background:#eaf7f0;color:var(--green)} .tag.warn{background:#fff4e5;color:#b6791a} .tag.err{background:var(--primary-soft);color:var(--primary)}
+
+  .result{background:#fafbfc;border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;color:#51565e;margin-top:12px;display:none}
+  .result.show{display:block}
+  .logbox{background:#1e2229;color:#b8c0cc;border-radius:9px;padding:13px 15px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+
+  .cmt{display:flex;gap:13px;padding:14px 0;border-bottom:1px solid #f1f2f4}
+  .cmt:last-child{border:none}
+  .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffb199,#ff6b5b);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
+  .cmt-b{flex:1;min-width:0}
+  .cmt .meta{font-size:11.5px;color:var(--muted)} .cmt .meta b{color:var(--text)}
+  .cmt .txt{font-size:13px;margin:2px 0}
+  .cmt .art{font-size:11px;color:var(--muted)}
+  .cmt .ops{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .replyrow{display:none;gap:6px;margin-top:8px}.replyrow.show{display:flex}.replyrow input{flex:1}
+
+  .empty{text-align:center;padding:40px;color:var(--muted)}
+  .loading{text-align:center;padding:36px;color:var(--muted);font-size:13px}
+  .analysis{background:var(--primary-soft);border:1px solid #ffd9d3;border-radius:9px;padding:12px 15px;font-size:12.5px;color:#8a3a2c;margin-top:12px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1f2329;color:#fff;padding:11px 20px;border-radius:8px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.22);opacity:0;transition:.25s;z-index:99;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--primary)}
+  .busy{position:fixed;top:16px;right:20px;background:#1f2329;color:#fff;padding:8px 15px;border-radius:7px;font-size:12px;z-index:98;display:none}
+  .busy.show{display:block}
+  .toolchip{display:inline-block;padding:3px 9px;background:var(--primary-soft);color:var(--primary);border-radius:5px;font-size:11px}
+  .chip.acct{gap:7px;color:var(--text)}
+  .chip.acct select{border:none;background:transparent;font-size:12.5px;color:var(--text);outline:none;cursor:pointer;font-weight:600;max-width:140px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">自</div><div><h1>自媒体工作台</h1><p id="brandAcct">头条运营</p></div></div>
+    <nav class="nav">
+      <div class="nav-group">工作台</div>
+      <div class="nav-item active" data-v="home"><span class="ico">◈</span><span>总览</span></div>
+      <div class="nav-item" data-v="brain"><span class="ico">✧</span><span>AI 决策台</span></div>
+      <div class="nav-item" data-v="account"><span class="ico">◉</span><span>账号管理</span></div>
+      <div class="nav-item" data-v="login"><span class="ico">🔐</span><span>扫码登录</span></div>
+      <div class="nav-group">创作</div>
+      <div class="nav-item" data-v="compose"><span class="ico">✎</span><span>内容创作</span></div>
+      <div class="nav-item" data-v="content"><span class="ico">▤</span><span>作品管理</span></div>
+      <div class="nav-item" data-v="drafts"><span class="ico">▣</span><span>草稿与队列</span></div>
+      <div class="nav-group">运营</div>
+      <div class="nav-item" data-v="comments"><span class="ico">✦</span><span>评论互动</span></div>
+      <div class="nav-item" data-v="analytics"><span class="ico">▦</span><span>数据分析</span></div>
+      <div class="nav-item" data-v="inspiration"><span class="ico">✧</span><span>创作灵感</span></div>
+      <div class="nav-item" data-v="activity"><span class="ico">🏆</span><span>活动任务</span></div>
+      <div class="nav-item" data-v="automation"><span class="ico">⚙</span><span>自动化</span></div>
+    </nav>
+    <div class="foot">本地运行 · 数据不出本机<br>协议 <span id="footProto">v—</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div><h2 id="viewTitle">总览</h2><div class="sub" id="viewSub">账号运营一屏掌握</div></div>
+      <div class="status">
+        <span class="chip acct">◉ <select id="globalAccount" onchange="switchAccount(this.value)"></select></span>
+        <span class="chip"><span class="dot" id="dotSession"></span><span id="txtSession">检测中</span></span>
+        <span class="chip"><span class="dot" id="dotQueue"></span><span id="txtQueue">检测中</span></span>
+        <button class="sm" onclick="loadStatus()">刷新</button>
+      </div>
+    </div>
+
+    <!-- 总览 -->
+    <section class="view active" id="v-home">
+      <div class="grid g4" id="homeMetrics"><div class="loading">加载中…</div></div>
+      <div class="card" style="margin-top:14px"><h3>快捷操作</h3>
+        <div class="grid g4">
+          <button class="primary" onclick="go('compose')">✎ 发布内容</button>
+          <button onclick="go('comments')">✦ 互动评论</button>
+          <button onclick="go('inspiration')">✧ 找选题</button>
+          <button onclick="go('analytics')">▦ 看数据</button>
+        </div>
+      </div>
+      <div class="card"><h3>今日概览</h3><div id="homeSummary" class="loading">加载中…</div></div>
+    </section>
+
+    <!-- AI 决策台 -->
+    <section class="view" id="v-brain">
+      <div class="card" style="border-left:3px solid var(--primary)">
+        <h3>AI 运营闭环 <span class="toolchip">AI 主导 · 你只审核</span></h3>
+        <div class="hint" style="line-height:1.8">每天进入自动巡检 → 生成账号画像 → AI 产出运营策略（方向/定位/选题/发布/互动/复盘）→ <b>你逐条审核</b> → 执行 → 复盘。所有决策都带理由，你只需要批准或拒绝。</div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" onclick="runInspection()">⟳ 立即巡检 + 生成策略</button>
+          <button onclick="loadBrain()">刷新决策台</button>
+          <span class="toolchip" id="brainCurAcct"></span>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card"><h3>账号画像 <span id="profileDate" style="font-size:11px;color:var(--muted)"></span></h3>
+          <div id="profileCard" class="loading">加载中…</div>
+        </div>
+        <div class="card"><h3>策略概览</h3>
+          <div id="strategySummary" class="loading">加载中…</div>
+        </div>
+      </div>
+
+      <div class="card"><h3>今日策略建议 <span id="strategyStatus" class="toolchip"></span></h3>
+        <div id="strategyList" class="loading">加载中…</div>
+        <div id="reviewBar" style="margin-top:14px;display:none">
+          <input id="reviewNote" placeholder="审核意见（可选）" style="width:60%">
+          <button class="primary" onclick="reviewStrategy('approved')">✓ 全部批准</button>
+          <button class="danger" onclick="reviewStrategy('rejected')">✕ 拒绝重做</button>
+        </div>
+      </div>
+      <div class="card"><h3>执行联动 <span id="executionStatus" class="toolchip"></span></h3>
+        <div id="executionBody" class="loading">加载中…</div>
+      </div>
+      <div class="card"><h3>决策日志</h3><div id="brainLog" class="loading">加载中…</div></div>
+    </section>
+
+    <!-- 账号 -->
+    <section class="view" id="v-account">
+      <div class="card" style="border-left:3px solid var(--green)">
+        <h3>登录态存储（免扫码） <span class="tag ok" id="sessStoreTag">检测中</span></h3>
+        <div class="hint" style="line-height:1.8">
+          登录态已<b>持久保存为本机文件</b>，不需要每次扫码：
+          每个账号一份浏览器配置 <code>~/.toutiao-ops/accounts/账号/browser-data/</code>，另有快照 <code>state.json</code> 作灾备。
+          头条服务端续期的新 cookie 会直接写进这份配置并自动回写快照，所以正常情况下<b>一次扫码可用约 60 天</b>；到期前 7 天这里会亮黄提醒，届时扫一次即可。
+        </div>
+        <div id="sessStoreBody" class="loading" style="margin-top:10px">加载中…</div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="sm" onclick="sessionCheck()">🔍 静默自检登录态</button>
+          <button class="sm" onclick="loadSessLog()">刷新会话日志</button>
+        </div>
+        <div class="logbox" id="sessLog" style="margin-top:10px;max-height:220px">加载中…</div>
+      </div>
+      <div class="card"><h3>账号列表 <span class="toolchip" id="acctCount">—</span><button class="sm" onclick="reloadAccounts()">刷新</button></h3>
+        <div id="accountGrid" class="grid g3"><div class="loading">加载中…</div></div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="primary" onclick="call('toutiao_auth_check',{account:CUR_ACCOUNT})">检测当前账号登录</button>
+          <button onclick="call('toutiao_auth_login',{account:CUR_ACCOUNT})">为当前账号扫码登录</button>
+          <button class="danger" onclick="confirmCall('toutiao_auth_logout','确定退出当前账号登录？',{account:CUR_ACCOUNT})">退出登录</button>
+        </div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>注册新账号</h3>
+          <div class="hint" style="margin-bottom:10px">步骤：① 填写账号名并登记 → ② 自动进入「扫码登录」页扫码一次 → ③ 顶栏下拉即可切换，数据走 HTTP 直连秒级加载。每个账号独立登录态与 AI 策略。</div>
+          <div class="row"><div><label>账号名（英文目录名）</label><input id="newAcctName" placeholder="如 acct2"></div><div><label>显示名</label><input id="newAcctLabel" placeholder="如 小号"></div></div>
+          <div class="row"><div><label>定位</label><input id="newAcctPos" placeholder="如 历史考古"></div><div><label>运营目标</label><input id="newAcctGoal" placeholder="涨粉 / 收益"></div></div>
+          <button class="primary" onclick="registerAccount()">登记到工作台</button>
+        </div>
+        <div class="card"><h3>工具输出</h3><div class="result" id="r-account"></div></div>
+      </div>
+    </section>
+
+    <!-- 创作 -->
+    <section class="view" id="v-compose">
+      <div class="card">
+        <h3>发布类型</h3>
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <button class="primary" id="tab-wtt" onclick="switchCompose('wtt')">微头条</button>
+          <button id="tab-article" onclick="switchCompose('article')">图文文章</button>
+          <button id="tab-video" onclick="switchCompose('video')">视频</button>
+        </div>
+
+        <div id="form-wtt">
+          <label>正文内容 *</label><textarea id="wttContent" placeholder="写点什么…（400~600 字效果较好）"></textarea>
+          <div class="row"><div><label>话题（不带 #）</label><input id="wttTopic" placeholder="历史"></div><div><label>作品声明</label><select id="wttDecl"><option value="">无</option><option>引用AI</option><option>个人观点</option><option>取材网络</option></select></div></div>
+          <div class="row"><div><label>配图路径（多张用逗号分隔）</label><input id="wttImages" placeholder="/path/a.jpg,/path/b.jpg"></div><div><label>账号</label><input id="wttAccount" value="default"></div></div>
+          <div class="check"><input type="checkbox" id="wttFirst"><span>头条首发</span><input type="checkbox" id="wttDraft"><span>仅存草稿</span></div>
+          <div class="form-actions"><button class="primary" onclick="publishWtt()">发布微头条</button><span class="hint">发布走真实浏览器，约 1~3 分钟</span></div>
+        </div>
+
+        <div id="form-article" style="display:none">
+          <div class="row"><div><label>标题（2~30 字）*</label><input id="artTitle"></div><div><label>封面路径 *</label><input id="artCover" placeholder="/path/cover.jpg"></div></div>
+          <label>正文（Markdown）</label><textarea id="artContent" style="min-height:180px"></textarea>
+          <div class="row"><div><label>账号</label><input id="artAccount" value="default"></div><div><label>合集</label><input id="artCollection" placeholder="选填"></div></div>
+          <div class="check"><input type="checkbox" id="artFirst"><span>头条首发</span><input type="checkbox" id="artDraft"><span>仅存草稿</span></div>
+          <div class="form-actions"><button class="primary" onclick="publishArticle()">发布文章</button></div>
+        </div>
+
+        <div id="form-video" style="display:none">
+          <div class="row"><div><label>视频文件 *</label><input id="vidFile" placeholder="/path/video.mp4"></div><div><label>标题（2~30 字）*</label><input id="vidTitle"></div></div>
+          <div class="row"><div><label>话题</label><input id="vidTopic"></div><div><label>作品声明</label><select id="vidDecl"><option value="">无</option><option>自行拍摄</option><option>取自站外</option><option>AI生成</option><option>引用站内</option></select></div></div>
+          <div class="row"><div><label>简介</label><input id="vidDesc"></div><div><label>账号</label><input id="vidAccount" value="default"></div></div>
+          <div class="check"><input type="checkbox" id="vidArticle"><span>生成图文（额外收益）</span><input type="checkbox" id="vidDraft"><span>仅存草稿</span></div>
+          <div class="form-actions"><button class="primary" onclick="publishVideo()">发布视频</button></div>
+        </div>
+        <div class="result" id="r-compose"></div>
+      </div>
+    </section>
+
+    <!-- 作品 -->
+    <section class="view" id="v-content">
+      <div class="card"><h3>作品列表
+        <span><select id="cType" style="width:auto;display:inline-block;padding:5px 8px"><option value="all">全部</option><option value="video">视频</option><option value="article">文章</option><option value="weitoutiao">微头条</option></select>
+        <select id="cStatus" style="width:auto;display:inline-block;padding:5px 8px"><option value="published">已发布</option><option value="reviewing">审核中</option><option value="rejected">未通过</option></select>
+        <button class="sm" onclick="loadContent()">查询</button></span></h3>
+        <div id="contentBody" class="loading">点「查询」加载作品列表</div>
+      </div>
+    </section>
+
+    <!-- 草稿 -->
+    <section class="view" id="v-drafts">
+      <div class="card"><h3>草稿箱 <button class="sm" onclick="loadDrafts()">刷新</button></h3><div id="draftBody" class="loading">加载中…</div></div>
+      <div class="card"><h3>发布队列 <span><button class="sm primary" onclick="queueAction('start')">启动</button> <button class="sm danger" onclick="queueAction('stop')">停止</button> <button class="sm" onclick="loadQueueLog()">刷新日志</button></span></h3>
+        <div id="queueState" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+        <div class="logbox" id="queueLog">加载中…</div>
+      </div>
+    </section>
+
+    <!-- 评论 -->
+    <section class="view" id="v-comments">
+      <div class="card"><h3>评论互动 <button class="sm" onclick="loadComments()">刷新</button></h3>
+        <div id="commentBody" class="loading">加载中…</div>
+        <div class="hint" style="margin-top:10px">只互动真实粉丝评论；营销号刷评已自动标记并跳过。</div>
+      </div>
+    </section>
+
+    <!-- 数据 -->
+    <section class="view" id="v-analytics">
+      <div class="card"><h3>昨日数据 <button class="sm primary" onclick="loadReport()">刷新</button></h3><div id="reportBody"><div class="loading">加载中…</div></div></div>
+      <div class="grid g2">
+        <div class="card"><h3>粉丝画像 <button class="sm" onclick="call('toutiao_analytics_fans')">加载</button></h3><div id="fansBody"><div class="hint">点「加载」获取性别/年龄/地域分布</div></div></div>
+        <div class="card"><h3>收益数据 <button class="sm" onclick="call('toutiao_analytics_income')">加载</button></h3><div id="incomeBody"><div class="hint">点「加载」获取收益明细</div></div></div>
+      </div>
+    </section>
+
+    <!-- 灵感 -->
+    <section class="view" id="v-inspiration">
+      <div class="card"><h3>创作灵感
+        <span><button class="sm primary" onclick="loadInspiration('activity')">创作活动</button> <button class="sm" onclick="loadInspiration('hotspot')">热点推荐</button></span></h3>
+        <div id="inspBody"><div class="hint">选择类型加载灵感，用于选题规划</div></div>
+      </div>
+    </section>
+
+    <!-- 活动任务 -->
+    <section class="view" id="v-activity">
+      <div class="card" style="border-left:3px solid var(--orange)">
+        <h3>今日活动推荐 <button class="sm primary" onclick="loadActivityPick()">换一个推荐</button></h3>
+        <div class="hint">头条官方每天都有创作活动（打卡季 / 聊天室 / 激励企划等），<b>发内容带上活动话题即算投稿</b>，有机会瓜分现金。AI 会按奖金、竞争度、时效挑出最适合图文账号的活动。</div>
+        <div id="activityPickBody" class="loading" style="margin-top:10px">加载中…</div>
+      </div>
+      <div class="card"><h3>活动广场 <button class="sm" onclick="loadActivities()">刷新列表</button>
+        <span><select id="activityKind" onchange="loadActivities()"><option value="all">全部体裁</option><option value="article">文章类</option><option value="video">视频类</option></select></span></h3>
+        <div id="activityBody" class="hint">点「刷新列表」拉取官方活动中心当前活动</div>
+      </div>
+      <div class="card" id="activityJoinCard" style="display:none"><h3>带话题投稿 <span class="tag" id="joinHashtag"></span></h3>
+        <label style="display:block;font-size:12px;color:var(--muted);margin:8px 0 3px">微头条正文（发布时自动追加活动话题，先存草稿）</label>
+        <textarea id="joinContent" rows="4" style="width:100%" placeholder="写一段适合该活动的微头条内容…"></textarea>
+        <div style="margin-top:10px"><button class="primary" onclick="submitActivityJoin()">保存为草稿</button> <button class="sm" onclick="$('#activityJoinCard').style.display='none'">取消</button></div>
+        <pre id="joinOut" class="result"></pre>
+      </div>
+    </section>
+
+    <!-- 扫码登录 -->
+    <section class="view" id="v-login">
+      <div class="card" style="max-width:460px;margin:0 auto;text-align:center">
+        <h3 style="justify-content:center">扫码登录头条号 <span class="tag" id="qrAccount"></span></h3>
+        <div class="hint" id="qrNote">打开「今日头条」App → 首页右上角扫一扫，对准下方二维码。登录成功后登录态保存到本机，约 60 天内免扫码。</div>
+        <div style="margin:16px auto;padding:10px;border:1px solid var(--border);border-radius:10px;width:220px;height:220px;display:flex;align-items:center;justify-content:center;background:#fff">
+          <img id="qrImg" style="width:200px;height:200px;display:none" alt="二维码">
+          <div id="qrPlaceholder" class="loading">点击下方按钮开始</div>
+        </div>
+        <div id="qrStatus" class="hint">等待开始…</div>
+        <div style="margin-top:14px">
+          <button class="primary" id="qrBtn" onclick="startQrLogin()">📱 开始扫码登录</button>
+          <button class="sm" onclick="stopQrLogin()">停止</button>
+        </div>
+        <div class="hint" style="margin-top:12px;font-size:11px">当前账号：<b id="qrCurAcct"></b> · 切换账号请到「账号管理」</div>
+      </div>
+    </section>
+
+    <!-- 自动化 -->
+    <section class="view" id="v-automation">
+      <div class="card"><h3>定时任务 <button class="sm" onclick="loadAutos()">刷新</button></h3><div id="autoBody" class="loading">加载中…</div></div>
+      <div class="card"><h3>全部工具（协议驱动）<button class="sm" onclick="loadTools()">刷新协议</button></h3><div id="toolsBody" class="loading">加载中…</div>
+        <div class="hint" style="margin-top:10px">工具清单与参数表单均由统一协议（protocol.mjs）自动生成，点工具名展开调用表单。MCP 对话调用与本页能力完全一致。</div>
+      </div>
+      <div class="card"><h3>协议调用控制台 <span id="protoVer" class="tag"></span></h3>
+        <div id="protoForm" class="hint">点击上方任一工具，此处会按协议自动生成参数表单。</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy">正在执行浏览器操作，请稍候…</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const TITLES={home:['总览','账号运营一屏掌握'],brain:['AI 决策台','巡检画像 → 策略建议 → 你审核 → 执行复盘'],account:['账号管理','登录状态与多账号切换'],login:['扫码登录','头条登录页内嵌 · 扫一次约 60 天免扫码'],compose:['内容创作','发布文章、视频、微头条'],content:['作品管理','查看已发布内容'],drafts:['草稿与队列','草稿箱与静默排队发布'],comments:['评论互动','回复粉丝，过滤刷评'],analytics:['数据分析','作品、粉丝、收益'],inspiration:['创作灵感','活动与热点选题'],activity:['活动任务','官方创作活动 · 带话题投稿瓜分奖金'],automation:['自动化','定时任务与工具清单']};
+function toast(m,e=false){const t=$('#toast');t.textContent=m;t.className='toast show'+(e?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.className='toast',3200)}
+function busy(on){$('#busy').classList.toggle('show',on)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(iso){if(!iso)return'—';const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString('zh-CN',{hour12:false})}
+async function api(p,o){const r=await fetch(p,o);return r.json()}
+function post(p,b){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+
+async function call(name,params={},target,silent=false){
+  busy(true);
+  try{
+    const r=await post('/api/invoke',{name,params});
+    if(target){const box=$(target);box.classList.add('show');box.textContent=JSON.stringify(r,null,2)}
+    if(!silent)toast(r.ok?`${name} 执行成功`:`失败：${r.error||r.data?.error||''}`,!r.ok);
+    return r;
+  }catch(e){toast('请求失败：'+e.message,true);return{ok:false,error:e.message}}
+  finally{busy(false)}
+}
+function confirmCall(name,msg,params){if(confirm(msg))call(name,params||{})}
+
+function go(v){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  $('#v-'+v).classList.add('active');
+  $('#viewTitle').textContent=TITLES[v][0];$('#viewSub').textContent=TITLES[v][1];
+  if(v==='home')loadHome();
+  if(v==='drafts'){loadDrafts();loadQueueLog()}
+  if(v==='comments')loadComments();
+  if(v==='automation'){loadAutos();loadTools()}
+  if(v==='account'){reloadAccounts();loadSessLog()}
+  if(v==='login')startQrLogin();
+  if(v==='activity')loadActivityPick();
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>go(n.dataset.v)));
+
+async function loadStatus(){
+  try{const r=await api('/api/status');
+    let me=null;try{const ar=await api('/api/accounts');me=(ar.accounts||[]).find(a=>a.name===CUR_ACCOUNT)}catch(e){}
+    $('#dotSession').className='dot '+(me&&me.session&&me.session.daysLeft>0?'on':'warn');
+    $('#txtSession').textContent=me?(me.session&&me.session.daysLeft>0
+      ?`${me.label||me.name} 登录态已保存 · 剩余 ${me.session.daysLeft} 天`
+      :`${me.label||me.name} 登录失效，需扫码`):'登录失效';
+    // 未登录 → 顶栏提示一键进入扫码页
+    if(!me||!me.session||me.session.daysLeft<=0){
+      $('#txtSession').style.cursor='pointer';
+      $('#txtSession').onclick=()=>go('login');
+    }else{$('#txtSession').style.cursor='';$('#txtSession').onclick=null}
+    $('#dotQueue').className='dot '+(r.queue.running?'on':'');
+    $('#txtQueue').textContent=r.queue.running?'队列运行中':'队列已停';
+    if(r.protocol){const f=$('#footProto');if(f)f.textContent='v'+r.protocol.version+' · '+r.protocol.tools+' 工具'}
+  }catch(e){toast('状态获取失败',true)}
+}
+async function loadHome(){
+  const box=$('#homeMetrics');
+  box.innerHTML='<div class="loading">秒级直连取数中…</div>';
+  let r;
+  try{
+    r=await api('/api/data/dashboard?account='+encodeURIComponent(CUR_ACCOUNT));
+  }catch(e){
+    // 兜底：直连失败时回退浏览器日报
+    const old=await api('/api/report?account='+encodeURIComponent(CUR_ACCOUNT));
+    if(!old.loggedIn){box.innerHTML='<div class="empty">登录态失效，请到账号管理重新扫码</div>';return}
+    const w=old.works||{},f=old.fans||{},m=old.income||{};
+    $('#homeMetrics').innerHTML=`
+      <div class="card metric hl"><div class="label">昨日展现</div><div class="value">${esc(w['昨日展现量']||'—')}</div></div>
+      <div class="card metric"><div class="label">昨日阅读</div><div class="value">${esc(w['昨日阅读播放量']||'—')}</div></div>
+      <div class="card metric"><div class="label">粉丝总数</div><div class="value">${esc(f['粉丝总数']||'—')}</div></div>
+      <div class="card metric hl"><div class="label">昨日收益</div><div class="value">¥${esc(m['昨日收益']||'—')}</div></div>`;
+    return;
+  }
+  if(!r.ok||r.needLogin){box.innerHTML='<div class="empty">'+(r.error||'登录态失效')+'，请到账号管理重新扫码</div>';return}
+  const o=r.overview||{},inc=r.income||{},tr=(r.trends&&r.trends.rows)||[];
+  const n=v=>Number(v||0);
+  const fmt=v=>v>=10000?(v/10000).toFixed(1)+'万':String(v);
+  const shows=n(o.impression),reads=n(o.reads),inter=n(o.likes)+n(o.comments);
+  const tag=`<span class="toolchip" style="float:right;font-size:10px">⚡ HTTP直连 ${r.elapsedMs||''}ms</span>`;
+  box.innerHTML=`
+    <div class="card metric hl"><div class="label">昨日展现</div><div class="value">${fmt(shows)}</div></div>
+    <div class="card metric"><div class="label">昨日阅读</div><div class="value">${fmt(reads)}</div></div>
+    <div class="card metric"><div class="label">互动（赞/评）</div><div class="value">${n(o.likes)}/${n(o.comments)}</div></div>
+    <div class="card metric hl"><div class="label">昨日收益${inc.yesterdayReady===false?'（待结算）':''}</div><div class="value">¥${esc(inc.yesterday??'—')}</div><div class="sub">近30天 ¥${esc(inc.period30??'—')} · 累计 ¥${esc(inc.total??'—')}</div></div>`;
+  // 近14天趋势迷你图（纯 SVG）
+  let spark='';
+  if(tr.length){
+    const max=Math.max(...tr.map(d=>n(d.impression)),1);
+    const pts=tr.map((d,i)=>`${(i/(tr.length-1||1)*280).toFixed(1)},${(52-n(d.impression)/max*46).toFixed(1)}`).join(' ');
+    spark=`<svg viewBox="0 0 280 56" style="width:100%;height:56px;margin-top:8px"><polyline points="${pts}" fill="none" stroke="var(--primary)" stroke-width="2"/><polyline points="0,56 ${pts} 280,56" fill="var(--primary)" opacity="0.08" stroke="none"/></svg>
+      <div style="font-size:10px;color:var(--muted);display:flex;justify-content:space-between"><span>${esc(tr[0].date)}</span><span>${esc(tr[tr.length-1].date)}</span></div>`;
+  }
+  $('#homeSummary').innerHTML=`<div style="margin-bottom:6px">近 14 天展现趋势 ${tag}</div>${spark||'<div class="hint">暂无趋势数据</div>'}
+    <div class="grid g3" style="margin-top:12px">
+    <div><div class="label" style="font-size:12px;color:var(--muted)">展现→阅读转化率</div><div style="font-size:20px;font-weight:600">${shows?(reads/shows*100).toFixed(1):'—'}%</div></div>
+    <div><div class="label" style="font-size:12px;color:var(--muted)">互动率</div><div style="font-size:20px;font-weight:600">${reads?(inter/reads*100).toFixed(1):'—'}%</div></div>
+    <div><div class="label" style="font-size:12px;color:var(--muted)">涨粉</div><div style="font-size:20px;font-weight:600">${n(o.fansChange)}</div></div>
+  </div><div class="analysis">数据日期 ${esc(o.dataDate||'昨日')} · 头条每天 14:00 前更新。${inter?'互动数据正常。':'昨日暂无互动，建议加强评论运营。'}</div>`;
+}
+async function loadReport(){
+  const box=$('#reportBody');box.innerHTML='<div class="loading">⚡ HTTP直连取数中…</div>';
+  const [dash,fans]=await Promise.all([
+    api('/api/data/dashboard?account='+encodeURIComponent(CUR_ACCOUNT)).catch(()=>null),
+    api('/api/data/fans?account='+encodeURIComponent(CUR_ACCOUNT)).catch(()=>null),
+  ]);
+  if(!dash||!dash.ok){box.innerHTML='<div class="empty">'+(dash?.error||'登录态失效')+'</div>';return}
+  const o=dash.overview||{},inc=dash.income||{},tr=(dash.trends&&dash.trends.rows)||[];
+  const fmt=v=>Number(v||0)>=10000?(Number(v)/10000).toFixed(1)+'万':String(v||0);
+  // 粉丝画像分布条
+  const dist=(obj,color)=>{
+    const arr=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const max=Math.max(1,...arr.map(x=>x[1]));
+    return arr.map(([k,v])=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11px">
+      <span style="width:52px;color:var(--muted)">${esc(k)}</span>
+      <div style="flex:1;background:var(--bg);border-radius:4px;height:8px;overflow:hidden"><div style="width:${v/max*100}%;height:100%;background:${color}"></div></div>
+      <span style="width:44px;text-align:right">${fmt(v)}</span></div>`).join('')||'<div class="hint">暂无</div>';
+  };
+  // 趋势表（最近7天）
+  const recent=tr.slice(-7).reverse();
+  const rows=recent.map(d=>`<tr><td>${esc(d.date)}</td><td>${fmt(d.impression)}</td><td>${fmt(d.reads)}</td><td>${d.likes||0} / ${d.comments||0}</td></tr>`).join('');
+  const fp=fans&&fans.ok?fans:{};
+  box.innerHTML=`
+    <div class="grid g4">
+      <div class="card metric"><div class="label">展现量</div><div class="value">${fmt(o.impression)}</div><div class="sub">粉丝展现 ${fmt(o.fansImpression)}</div></div>
+      <div class="card metric"><div class="label">阅读播放</div><div class="value">${fmt(o.reads)}</div></div>
+      <div class="card metric"><div class="label">点赞 / 评论</div><div class="value">${o.likes||0} / ${o.comments||0}</div><div class="sub">涨粉 ${o.fansChange||0}</div></div>
+      <div class="card metric hl"><div class="label">昨日 / 累计收益</div><div class="value">¥${esc(inc.yesterday??'—')}</div><div class="sub">累计 ¥${esc(inc.total??'—')} · 本月 ¥${esc(inc.month??'—')}</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><h3>粉丝性别 / 年龄</h3>
+        <div style="font-size:11px;color:var(--muted);margin:6px 0">性别</div>${dist(fp.gender,'#6366f1')}
+        <div style="font-size:11px;color:var(--muted);margin:10px 0 6px">年龄</div>${dist(fp.age,'#14b8a6')}</div>
+      <div class="card"><h3>近 7 天明细</h3>
+        <table style="width:100%;font-size:11px;border-collapse:collapse"><thead><tr style="color:var(--muted)"><th style="text-align:left;padding:4px">日期</th><th>展现</th><th>阅读</th><th>赞/评</th></tr></thead><tbody>${rows||'<tr><td colspan="4">暂无</td></tr>'}</tbody></table></div>
+    </div>
+    <div class="hint" style="margin-top:8px">⚡ 数据来源：头条数据接口直连（${dash.elapsedMs||0}ms），无需启动浏览器 · 数据日期 ${esc(o.dataDate||'昨日')}</div>`;
+}
+async function reloadAccountLegacy(){}
+function switchCompose(k){
+  ['wtt','article','video'].forEach(x=>{$('#form-'+x).style.display=x===k?'block':'none';$('#tab-'+x).className=x===k?'primary':''});
+}
+async function publishWtt(){
+  const content=$('#wttContent').value.trim();if(!content){toast('请输入正文',true);return}
+  const p={content,draft:$('#wttDraft').checked,first_publish:$('#wttFirst').checked,account:$('#wttAccount').value||'default'};
+  if($('#wttTopic').value.trim())p.topic=$('#wttTopic').value.trim();
+  if($('#wttDecl').value)p.declaration=$('#wttDecl').value;
+  if($('#wttImages').value.trim())p.images=$('#wttImages').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!confirm(p.draft?'存为草稿？':'确定发布这条微头条？'))return;
+  call('toutiao_publish_weitoutiao',p,'#r-compose');
+}
+async function publishArticle(){
+  const title=$('#artTitle').value.trim(),cover=$('#artCover').value.trim();
+  if(!title||!cover){toast('标题和封面必填',true);return}
+  const p={title,cover,content:$('#artContent').value,account:$('#artAccount').value||'default',draft:$('#artDraft').checked,first_publish:$('#artFirst').checked};
+  if($('#artCollection').value.trim())p.collection=$('#artCollection').value.trim();
+  if(!confirm(p.draft?'存为草稿？':'确定发布文章？'))return;
+  call('toutiao_publish_article',p,'#r-compose');
+}
+async function publishVideo(){
+  const file=$('#vidFile').value.trim(),title=$('#vidTitle').value.trim();
+  if(!file||!title){toast('视频文件和标题必填',true);return}
+  const p={file,title,account:$('#vidAccount').value||'default',draft:$('#vidDraft').checked,gen_article:$('#vidArticle').checked};
+  if($('#vidTopic').value.trim())p.topic=$('#vidTopic').value.trim();
+  if($('#vidDecl').value)p.declaration=$('#vidDecl').value;
+  if($('#vidDesc').value.trim())p.description=$('#vidDesc').value.trim();
+  if(!confirm(p.draft?'存为草稿？':'确定发布视频？'))return;
+  call('toutiao_publish_video',p,'#r-compose');
+}
+async function loadContent(){
+  const box=$('#contentBody');box.innerHTML='<div class="loading">查询中…</div>';
+  const r=await call('toutiao_content_list',{type:$('#cType').value,status:$('#cStatus').value,limit:20,account:CUR_ACCOUNT});
+  let items=Array.isArray(r.data?.items)?r.data.items:[];
+  if(!items.length){box.innerHTML='<div class="empty">'+(r.error?esc(r.error):'暂无作品')+'</div>';return}
+  let h='<table><thead><tr><th>作品</th><th>类型</th><th>链接</th></tr></thead><tbody>';
+  items.slice(0,20).forEach(d=>{
+    h+=`<tr><td class="cut" title="${esc(d.title)}">${esc(d.title.slice(0,50))}</td><td><span class="tag">${esc(d.type)}</span></td><td>${d.url?`<a href="${esc(d.url)}" target="_blank" style="color:var(--blue)">查看</a>`:'—'}</td></tr>`});
+  box.innerHTML=h+'</tbody></table>';
+}
+async function loadDrafts(){
+  const box=$('#draftBody');box.innerHTML='<div class="loading">加载中…</div>';
+  const r=await api('/api/invoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'toutiao_draft_list',params:{account:CUR_ACCOUNT}})});
+  if(!r.ok||!r.data?.ok){box.innerHTML='<div class="empty">获取失败</div>';return}
+  const ds=r.data.drafts||[];
+  if(!ds.length){box.innerHTML='<div class="empty">草稿箱是空的</div>';return}
+  let h='<table><thead><tr><th>#</th><th>内容</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  ds.forEach((d,i)=>{const txt=(d.text||'').replace(/编辑删除/g,'').trim();const bad=/两岸关系|卢秀燕/.test(txt);
+    h+=`<tr><td style="color:var(--muted)">${i}</td><td class="cut" title="${esc(txt)}">${esc(txt.slice(0,60))}</td><td>${bad?'<span class="tag warn">涉政跳过</span>':'<span class="tag ok">可发布</span>'}</td><td>${bad?'':`<button class="sm primary" onclick="publishDraft(${i})">发布</button>`}</td></tr>`});
+  box.innerHTML=h+'</tbody></table>';
+}
+async function publishDraft(i){if(!confirm('确定发布这条草稿？'))return;const r=await call('toutiao_draft_publish',{},null);toast(r.ok?'发布成功':'发布失败',!r.ok);if(r.ok)loadDrafts()}
+async function loadQueueLog(){const r=await api('/api/queue/log?lines=40');$('#queueLog').textContent=r.text||'暂无日志';const s=await api('/api/status');$('#queueState').textContent=s.queue.running?`运行中（PID ${s.queue.pid}）· 3~8 分钟随机间隔`:'未运行'}
+async function queueAction(a){const r=await post('/api/queue/'+a,{account:CUR_ACCOUNT});toast(r.ok?(a==='start'?'队列已启动':'队列已停止'):'失败：'+(r.error||''),!r.ok);loadStatus();setTimeout(loadQueueLog,800)}
+async function loadComments(){
+  const box=$('#commentBody');box.innerHTML='<div class="loading">加载中…</div>';
+  const r=await api('/api/invoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'toutiao_comment_list',params:{account:CUR_ACCOUNT}})});
+  const cs=r.data?.comments||[];
+  if(!cs.length){box.innerHTML='<div class="empty">暂无评论</div>';return}
+  let h='';
+  cs.forEach((c,i)=>{
+    const spam=/黑马AI智能|欢迎你们的到来|谢谢.*老师/.test(c.content||'');const mine=c.user===ACCT_LABELS[CUR_ACCOUNT]||c.user===CUR_ACCOUNT;
+    const key=(c.content||'').replace(/\[[^\]]{1,8}\]/g,'').trim().slice(0,8)||(c.content||'').slice(0,6);
+    h+=`<div class="cmt"><div class="av">${esc((c.user||'?').slice(0,1))}</div><div class="cmt-b">
+      <div class="meta"><b>${esc(c.user)}</b> ${mine?'<span class="tag">我发的</span>':''} ${spam?'<span class="tag warn">疑似刷评</span>':''}</div>
+      <div class="txt">${esc(c.content)}</div><div class="art">作品：${esc((c.article||'').slice(0,50))}</div>
+      <div class="ops">${!mine&&!spam?`<button class="sm" onclick="doLike('${esc(key)}')">👍 点赞</button><button class="sm primary" onclick="toggleReply(${i})">回复</button>`:''}</div>
+      <div class="replyrow" id="reply-${i}"><input id="ri-${i}" placeholder="输入回复…"><button class="sm primary" onclick="doReply(${i},'${esc(key)}')">发送</button></div>
+    </div></div>`});
+  box.innerHTML=h;
+}
+function toggleReply(i){$('#reply-'+i).classList.toggle('show')}
+async function doLike(key){const r=await call('toutiao_comment_like',{comment_id:key});toast(r.ok?'点赞成功':'失败',!r.ok)}
+async function doReply(i,key){const v=$('#ri-'+i).value.trim();if(!v){toast('请输入回复',true);return}const r=await call('toutiao_comment_reply',{comment_id:key,content:v});if(r.ok){$('#reply-'+i).classList.remove('show');loadComments()}}
+async function loadInspiration(type){
+  const box=$('#inspBody');box.innerHTML='<div class="loading">加载中…</div>';
+  const r=await call('toutiao_inspiration',{type,account:CUR_ACCOUNT});
+  const txt=typeof r.data==='string'?r.data:JSON.stringify(r.data,null,2);
+  box.innerHTML=`<div class="result show">${esc(txt.slice(0,3000))}</div>`;
+}
+async function loadAutos(){
+  const r=await api('/api/automations');let h='<table><thead><tr><th>任务</th><th>时间</th><th>最近执行</th><th>结果</th></tr></thead><tbody>';
+  r.automations.forEach(a=>{const b=a.lastSuccess===true?'<span class="tag ok">成功</span>':a.lastSuccess===false?'<span class="tag warn">失败</span>':'<span class="tag">待执行</span>';
+    h+=`<tr><td>${esc(a.name)}<div style="font-size:11px;color:var(--muted)">${esc(a.desc)}</div></td><td>${esc(a.time)}</td><td style="font-size:12px">${fmt(a.lastRun)}</td><td>${b}</td></tr>`});
+  $('#autoBody').innerHTML=h+'</tbody></table>';
+}
+let PROTO=[];
+async function loadTools(){
+  const r=await api('/api/tools');PROTO=r.tools||[];const groups={};
+  PROTO.forEach(t=>{(groups[t.group]||=[]).push(t)});
+  const names={account:'账号',publish:'发布',content:'内容',comment:'评论',analytics:'数据',inspiration:'灵感',draft:'草稿',intelligence:'智能运营',activity:'活动任务'};
+  $('#protoVer').textContent='v'+r.version+' · '+r.count+' 工具';
+  const f=$('#footProto');if(f)f.textContent='v'+r.version+' · '+r.count+' 工具';
+  let h='<div class="grid g3">';
+  Object.entries(groups).forEach(([g,ts])=>{h+=`<div><div style="font-size:12px;color:var(--muted);margin-bottom:6px">${names[g]||g}</div>${ts.map(t=>`<div style="font-size:12px;padding:3px 0"><a href="javascript:;" onclick="openTool('${t.name}')" style="color:var(--blue)">${esc(t.label)}</a> <span class="toolchip">${esc(t.name.replace('toutiao_',''))}</span></div>`).join('')}</div>`});
+  $('#toolsBody').innerHTML=h+'</div>';
+}
+
+// 从协议 JSON Schema 动态渲染参数控件（协议驱动 UI，新增工具无需改前端）
+function renderField(name,schema,required){
+  const t=schema.type||'string';const desc=schema.description||'';const def=schema.default;
+  const lab=`<label style="display:block;font-size:12px;margin:8px 0 3px;color:var(--muted)">${esc(name)}${required.includes(name)?' *':''} <span style="color:#999">${esc(desc)}</span></label>`;
+  if(t==='boolean')return lab+`<select data-k="${name}" style="width:100%"><option value="">（不设置）</option><option value="true"${def===true?' selected':''}>是</option><option value="false"${def===false?' selected':''}>否</option></select>`;
+  if(schema.enum)return lab+`<select data-k="${name}" style="width:100%"><option value="">（默认：${esc((def??schema.enum[0])+'')}）</option>${schema.enum.map(v=>`<option value="${esc(v)}"${def===v?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
+  if(t==='array')return lab+`<input data-k="${name}" placeholder="逗号分隔多个值" style="width:100%">`;
+  if(t==='number'||t==='integer')return lab+`<input data-k="${name}" type="number" value="${def??''}" style="width:100%">`;
+  if(desc.length>30||name==='content')return lab+`<textarea data-k="${name}" rows="4" placeholder="${def??''}" style="width:100%"></textarea>`;
+  return lab+`<input data-k="${name}" placeholder="${def??''}" style="width:100%">`;
+}
+function openTool(name){
+  const t=PROTO.find(x=>x.name===name);if(!t)return;
+  const s=t.inputSchema||{properties:{},required:[]};const props=s.properties||{};const req=s.required||[];
+  const keys=Object.keys(props);
+  let h=`<div style="font-size:13px;margin-bottom:4px"><b>${esc(t.label)}</b> <span class="toolchip">${esc(name)}</span></div><div class="hint" style="margin-bottom:8px">${esc(t.description)}</div>`;
+  if(!keys.length)h+='<div class="hint">该工具无需参数，直接执行即可。</div>';
+  keys.forEach(k=>h+=renderField(k,props[k],req));
+  h+='<div style="margin-top:14px"><button class="primary" onclick="runProtocolTool(\''+name+'\')">执行</button> <button class="sm" onclick="closeTool()">收起</button></div><pre id="protoOut" class="result"></pre>';
+  $('#protoForm').className='';$('#protoForm').innerHTML=h;
+}
+function closeTool(){$('#protoForm').className='hint';$('#protoForm').textContent='点击上方任一工具，此处会按协议自动生成参数表单。'}
+async function runProtocolTool(name){
+  const t=PROTO.find(x=>x.name===name);const s=t.inputSchema||{};const props=s.properties||{};
+  const params={};
+  document.querySelectorAll('#protoForm [data-k]').forEach(el=>{
+    const v=el.value.trim();if(!v)return;const typ=props[el.dataset.k]?.type;
+    if(typ==='boolean')params[el.dataset.k]=v==='true';
+    else if(typ==='number'||typ==='integer')params[el.dataset.k]=Number(v);
+    else if(typ==='array')params[el.dataset.k]=v.split(',').map(x=>x.trim()).filter(Boolean);
+    else params[el.dataset.k]=v;
+  });
+  const r=await call(name,params,'#protoOut');
+}
+
+// ── AI 决策台：画像 / 策略审核 / 多账号 ──
+let CUR_ACCOUNT = localStorage.getItem('curAccount') || 'default';
+let ACCT_LABELS = {};
+const SECTIONS=[['direction','方向与策略'],['positioning','账号定位'],['content','内容与选题'],['publish','发布节奏'],['interaction','互动安排'],['review','复盘计划']];
+const PRI={high:'高',medium:'中',low:'低'};
+
+async function loadBrain(){
+  const bc=$('#brainCurAcct');if(bc)bc.textContent='当前账号：'+(ACCT_LABELS[CUR_ACCOUNT]||CUR_ACCOUNT);
+  const r0=await api('/api/brain/profile?account='+encodeURIComponent(CUR_ACCOUNT));
+  const p=r0.ok&&r0.data?r0.data:null;
+  const pc=$('#profileCard');
+  if(!p){pc.className='hint';pc.textContent='暂无画像，点「立即巡检」生成';$('#profileDate').textContent='';}
+  else{
+    pc.className='';
+    const d=p.diagnosis||{},m=d.metrics||{};
+    pc.innerHTML=`<div style="font-size:13px;line-height:1.9">
+      <div style="margin-bottom:8px"><span class="toolchip">${esc(d.health||'—')}</span> <span class="toolchip">${esc(d.positioning||'')}</span></div>
+      <div>粉丝 <b>${m.fans??'—'}</b> · 净增 <b>${m.netFans??'—'}</b> · 展现 <b>${m.impressions??'—'}</b></div>
+      <div>阅读 <b>${m.reads??'—'}</b> · 转化 <b>${m.ctr??'—'}%</b> · 昨日收益 <b>¥${m.incomeYesterday??'—'}</b></div>
+      <div style="margin-top:8px;color:var(--muted)">${esc(d.summary||'')}</div>
+      ${(d.findings||[]).map(f=>`<div style="margin-top:4px">· ${esc(f)}</div>`).join('')}
+    </div>`;
+    $('#profileDate').textContent=p.date||'';
+  }
+  const r1=await api('/api/brain/decision?account='+encodeURIComponent(CUR_ACCOUNT));
+  const s=r1.ok&&r1.data?r1.data:null;
+  const list=$('#strategyList');const bar=$('#reviewBar');
+  if(!s){list.className='hint';list.textContent='暂无策略，点「立即巡检 + 生成策略」';$('#strategyStatus').textContent='';$('#strategySummary').className='hint';$('#strategySummary').textContent='—';bar.style.display='none';return;}
+  $('#strategyStatus').textContent=(s.status||'').toUpperCase();
+  $('#strategySummary').className='';
+  $('#strategySummary').innerHTML=`<div style="font-size:13px;line-height:1.8"><span class="toolchip">${esc(s.stage||'')}</span> ${esc(s.summary||'')}
+    ${(s.content?.hotWords||[]).length?`<div style="margin-top:8px;color:var(--muted)">热点候选：${s.content.hotWords.slice(0,5).map(esc).join(' · ')}</div>`:''}</div>`;
+  let h='';
+  for(const [key,title] of SECTIONS){
+    const tasks=s[key]?.tasks||[];if(!tasks.length)continue;
+    h+=`<div style="margin:12px 0 6px;font-size:13px;font-weight:500">${title}</div>`;
+    for(const t of tasks){
+      h+=`<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+        <div style="font-size:13px"><span class="toolchip">${esc(t.id)}</span> <span class="toolchip" style="margin-left:4px">${esc(PRI[t.priority]||t.priority||'')}</span> ${esc(t.action)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:5px">理由：${esc(t.reason)}</div>
+        ${t.link?`<div style="font-size:12px;margin-top:5px"><span class="toolchip">联动 ${esc(t.link.status)}</span> ${esc(t.link.detail)}</div>`:''}</div>`;
+    }
+  }
+  list.className='';list.innerHTML=h||'<div class="hint">暂无建议</div>';
+  bar.style.display=s.status==='pending'?'flex':'none';
+  const lr=await api('/api/session/log?lines=12');
+  const ll=$('#brainLog');ll.className='';
+  const lines=(lr.text||'').split('\n').filter(l=>/STRATEGY|PROFILE/.test(l)).slice(-12).reverse();
+  ll.innerHTML=lines.length?lines.map(l=>`<div style="font-size:12px;font-family:var(--mono);padding:2px 0">${esc(l)}</div>`).join(''):'<div class="hint">暂无决策日志</div>';
+  await loadExecution(s);
+  await autoInspectIfNeeded(p,s);
+}
+
+/** 每天首次进入决策台：若无当日画像或策略，AI 自动补跑巡检（每账号每天最多一次） */
+async function autoInspectIfNeeded(p,s){
+  if(p&&s)return;
+  const dayKey=new Date().toLocaleDateString('sv-SE');
+  const key='brainAutoDone-'+CUR_ACCOUNT+'-'+dayKey;
+  if(localStorage.getItem(key)==='1')return;
+  localStorage.setItem(key,'1');
+  toast('今日尚未巡检，AI 自动开始巡检并生成策略，约需 1-2 分钟…');
+  await runInspection();
+}
+
+async function runInspection(){
+  busy(true);toast('AI 正在巡检并生成策略，请稍候…');
+  const a=CUR_ACCOUNT;
+  const r1=await call('toutiao_profile_run',{account:a},null,true);
+  const r2=await call('toutiao_strategy_generate',{account:a},null,true);
+  busy(false);
+  if(r1.ok&&r2.ok){toast('巡检与策略生成完成');await loadBrain();}
+  else toast('生成失败：'+((r1.error||'')+' '+(r2.error||'')),true);
+}
+
+async function loadExecution(s){
+  const box=$('#executionBody');if(!box)return;
+  const r=await api('/api/brain/execution?account='+encodeURIComponent(CUR_ACCOUNT));
+  const e=r.ok&&r.data?r.data:null;
+  if(!e){
+    box.className='hint';box.textContent='尚未联动。批准策略后将自动生成发布计划、选题池与互动/复盘配置（不会立即发布内容）';
+    $('#executionStatus').textContent='';return;
+  }
+  box.className='';
+  const p=e.plan||{},pub=p.publish||{},top=p.topics||{},int=p.interaction||{},rev=p.review||{},acc=p.account||{};
+  $('#executionStatus').textContent=`${e.applied} 项自动 · ${e.manual} 项人工 · ${e.date}`;
+  box.innerHTML=`<div style="font-size:13px;line-height:1.9">
+    <div>发布计划：<b>${esc(pub.count??'—')} 条</b>（微头条 ${esc(pub.mix?.weitoutiao??0)}）· 时段 <b>${esc((pub.slots||[]).join(' / ')||'—')}</b> · 静默间隔 ${esc(pub.gapMin??'—')}-${esc(pub.gapMax??'—')} 分钟 · 配图 ${esc((pub.images||[]).join('-'))} 张 · 话题 ${esc(pub.topics??0)} 个</div>
+    <div>选题池：<b>${esc((top.pool||[]).length)} 个</b>热点 · 优先 ${esc((top.selected||[]).join('、')||'—')}</div>
+    <div>互动：<b>${esc(int.time||'—')}</b> 集中回复并点赞，跳过营销号${int.firstCommentGuide?' · 首评引导':''}</div>
+    <div>复盘：每日 <b>${esc(rev.daily||'—')}</b>${rev.weekly?` · 每周${esc(rev.weekly==='SUN'?'日':rev.weekly)}`:''} · 原创占比目标 ${Math.round((acc.originalRatioTarget||0)*100)}%</div>
+    <div style="margin-top:8px;color:var(--muted)">执行结果由既有自动化落地，批准不会立刻发布内容。</div>
+  </div>`;
+  const lr=await api('/api/brain/execution/log?lines=6');
+  if(lr.text){
+    const wrap=document.createElement('div');
+    wrap.style.cssText='margin-top:10px;border-top:1px solid var(--border);padding-top:8px';
+    wrap.innerHTML=lr.text.split('\n').filter(Boolean).slice(-6).reverse().map(l=>`<div style="font-size:12px;font-family:var(--mono);padding:2px 0">${esc(l)}</div>`).join('');
+    box.appendChild(wrap);
+  }
+}
+
+async function reviewStrategy(status){
+  const note=$('#reviewNote').value.trim();
+  const r=await post('/api/brain/review',{status,note});
+  if(r.ok){
+    const lk=r.linkage;
+    if(status==='approved'&&lk){
+      if(lk.ok&&!lk.skipped) toast(`策略已批准，已联动 ${lk.applied} 项自动执行`);
+      else if(lk.skipped) toast('策略已批准，执行配置已是最新');
+      else toast('策略已批准，但联动失败：'+(lk.error||''),true);
+    } else toast(status==='approved'?'策略已批准':'策略已拒绝，将重新生成');
+    $('#reviewNote').value='';await loadBrain();
+  }
+  else toast('审核失败：'+(r.error||''),true);
+}
+
+const origGo=go;
+go=function(v){origGo(v);if(v==='brain')loadBrain()};
+
+async function initAccounts(){
+  try{
+    const r=await api('/api/accounts');
+    const list=(r.ok&&r.accounts&&r.accounts.length)?r.accounts:[{name:'default',label:'主账号'}];
+    ACCT_LABELS=Object.fromEntries(list.map(a=>[a.name,a.label||a.name]));
+    if(!list.find(a=>a.name===CUR_ACCOUNT)){CUR_ACCOUNT='default';localStorage.setItem('curAccount','default')}
+    const sel=$('#globalAccount');
+    if(sel){sel.innerHTML=list.map(a=>`<option value="${esc(a.name)}">${esc(a.label||a.name)}</option>`).join('');sel.value=CUR_ACCOUNT}
+    $('#brandAcct').textContent=(ACCT_LABELS[CUR_ACCOUNT]||CUR_ACCOUNT)+' · 头条运营';
+    ['#wttAccount','#artAccount','#vidAccount'].forEach(s2=>{const el=$(s2);if(el)el.value=CUR_ACCOUNT});
+  }catch(e){}
+}
+function switchAccount(name){
+  if(!name||name===CUR_ACCOUNT)return;
+  CUR_ACCOUNT=name;localStorage.setItem('curAccount',name);
+  $('#brandAcct').textContent=(ACCT_LABELS[name]||name)+' · 头条运营';
+  ['#wttAccount','#artAccount','#vidAccount'].forEach(s2=>{const el=$(s2);if(el)el.value=name});
+  toast('已切换到 '+(ACCT_LABELS[name]||name));
+  loadStatus();
+  const cur=document.querySelector('.view.active');if(cur)go(cur.id.replace('v-',''));
+}
+async function reloadAccounts(){
+  const r=await api('/api/accounts');
+  const list=r.accounts||[];
+  const g=$('#accountGrid');if(!g)return;
+  $('#acctCount').textContent=list.length+' 个账号';
+  g.innerHTML=list.map(a=>{
+    const s=a.session;let sess;
+    if(!s)sess='<span class="tag warn">未登录</span> 首次使用需扫码一次';
+    else if(s.daysLeft<=0)sess='<span class="tag err">登录态已过期</span> 请扫码重新登录';
+    else if(s.daysLeft<=7)sess=`<span class="tag warn">剩余 ${s.daysLeft} 天</span> 建议近期重新扫码续期`;
+    else sess=`<span class="tag ok">已登录 · 剩余 ${s.daysLeft} 天</span> ${s.cookies} cookies · 快照 ${fmt(s.savedAt)}`;
+    return `<div class="card" style="margin-bottom:0;${a.name===CUR_ACCOUNT?'border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)':''}">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(a.label||a.name)}</b>${a.name===CUR_ACCOUNT?'<span class="tag ok">当前</span>':`<button class="sm" onclick="switchAccount('${esc(a.name)}')">切换</button>`}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">定位：${esc(a.positioning||'—')} · 目标：${esc(a.goal||'—')} ${a.active===false?'<span class="tag warn">已停用</span>':''}</div>
+    <div style="font-size:12px;margin-top:6px">${sess}</div>
+  </div>`}).join('')||'<div class="empty">注册表为空，先在下方登记</div>';
+  renderSessStore(list);
+}
+function renderSessStore(list){
+  const a=(list||[]).find(x=>x.name===CUR_ACCOUNT);const tag=$('#sessStoreTag'),body=$('#sessStoreBody');
+  if(!tag||!body)return;
+  if(!a||!a.session){tag.className='tag err';tag.textContent='无本地登录态';body.className='hint';body.textContent='当前账号还没有本地登录态，点下方「为当前账号扫码登录」保存一次即可长期使用。';return}
+  const s=a.session;
+  tag.className=s.daysLeft>7?'tag ok':'tag warn';
+  tag.textContent=s.daysLeft>7?`已持久化 · 剩余 ${s.daysLeft} 天`:s.daysLeft>0?`即将到期 · 剩余 ${s.daysLeft} 天`:'已过期';
+  body.className='';
+  body.innerHTML=`<table><tbody>
+    <tr><td style="width:120px;color:var(--muted)">账号</td><td><b>${esc(a.label||a.name)}</b>（${esc(a.name)}）</td></tr>
+    <tr><td style="color:var(--muted)">浏览器配置</td><td>${s.profileExists?'<span class="tag ok">已保存</span>':'<span class="tag warn">未生成</span>'} <code style="font-size:11px">${esc(s.store||'')}</code></td></tr>
+    <tr><td style="color:var(--muted)">灾备快照</td><td>${s.cookies} cookies · 更新于 ${fmt(s.savedAt)}</td></tr>
+    <tr><td style="color:var(--muted)">有效期</td><td>约剩 <b>${s.daysLeft}</b> 天（服务端续期会自动延长，正常无需扫码）</td></tr>
+  </tbody></table>`;
+}
+async function loadSessLog(){
+  const r=await api('/api/session/log?lines=30');
+  const box=$('#sessLog');if(!box)return;
+  box.textContent=r.text||'暂无会话日志';
+}
+async function sessionCheck(){
+  busy(true);toast('正在静默自检登录态…');
+  try{
+    const r=await post('/api/session/check',{account:CUR_ACCOUNT});
+    const h=r.health||{};
+    toast(h.status==='ok'?'登录态正常，续期 cookie 已保存':'自检提示登录态可能失效，详见日志',h.status!=='ok');
+    await loadSessLog();
+    await reloadAccounts();
+  }catch(e){toast('自检失败：'+e.message,true)}
+  finally{busy(false)}
+}
+
+// ── 扫码登录（工作台内嵌头条登录二维码）──
+let QR_TIMER=null;
+function qrPhaseText(p){return{starting:'正在打开登录页…',waiting:'等待扫码…',scanned:'已扫描，请在手机上确认登录',ok:'✅ 登录成功，登录态已保存到本机',expired:'二维码等待超时，请重新开始',error:'流程异常，请重试'}[p]||p}
+async function startQrLogin(){
+  $('#qrAccount').textContent=ACCT_LABELS[CUR_ACCOUNT]||CUR_ACCOUNT;
+  $('#qrCurAcct').textContent=(ACCT_LABELS[CUR_ACCOUNT]||CUR_ACCOUNT)+'（'+CUR_ACCOUNT+'）';
+  clearInterval(QR_TIMER);
+  $('#qrPlaceholder').style.display='';$('#qrPlaceholder').textContent='正在启动…';
+  $('#qrImg').style.display='none';$('#qrStatus').textContent='正在打开头条登录页…';
+  try{await post('/api/auth/qr/start',{account:CUR_ACCOUNT})}catch(e){toast('启动失败：'+e.message,true);return}
+  pollQr();
+  QR_TIMER=setInterval(pollQr,2000);
+}
+async function pollQr(){
+  let r;
+  try{r=await api('/api/auth/qr/status?account='+encodeURIComponent(CUR_ACCOUNT))}catch(e){return}
+  const st=r.status;if(!st)return;
+  if(st.qr){
+    $('#qrImg').src=st.qr;$('#qrImg').style.display='';
+    $('#qrPlaceholder').style.display='none';
+  }
+  $('#qrStatus').textContent=st.note||qrPhaseText(st.phase);
+  if(st.phase==='ok'){
+    clearInterval(QR_TIMER);QR_TIMER=null;
+    $('#qrBtn').textContent='✅ 已完成';toast('登录成功！登录态已保存，约 60 天免扫码');
+    loadStatus();reloadAccounts();
+    setTimeout(()=>go('home'),1800);
+  }
+  if(st.phase==='expired'||st.phase==='error'){
+    clearInterval(QR_TIMER);QR_TIMER=null;
+    $('#qrBtn').textContent='📱 重新开始扫码';
+    $('#qrPlaceholder').style.display='';$('#qrPlaceholder').textContent='点击下方按钮开始';
+    $('#qrImg').style.display='none';
+  }
+}
+async function stopQrLogin(){
+  clearInterval(QR_TIMER);QR_TIMER=null;
+  try{await post('/api/auth/qr/stop',{})}catch{}
+  $('#qrStatus').textContent='已停止';
+  $('#qrBtn').textContent='📱 开始扫码登录';
+}
+
+// ── 官方活动任务 ──
+async function loadActivityPick(){
+  const box=$('#activityPickBody');box.className='loading';box.textContent='正在拉取官方活动中心…';
+  const r=await call('toutiao_activity_pick',{account:CUR_ACCOUNT},null,true);
+  const d=r.data&&typeof r.data==='object'?r.data:{};
+  const pick=d.pick;
+  if(!pick){box.className='hint';box.textContent='暂时没有合适的图文活动，可到下方活动广场查看全部。'+(d.error?'（'+d.error+'）':'');return}
+  box.className='';
+  box.innerHTML=`<div style="display:flex;gap:14px;align-items:flex-start">
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:650">${esc(pick.title)} ${pick.currentMonth?'<span class="tag ok">当月</span>':''}</div>
+      <div style="color:var(--muted);font-size:13px;margin:4px 0">${esc(pick.desc)}</div>
+      <div style="font-size:13px">奖金 <b style="color:var(--primary)">${esc(pick.bonus)}</b> · ${esc(pick.participants)}参与 · 参与 <b>${esc(pick.suggestedType==='weitoutiao'?'微头条':'内容')}</b></div>
+      <div class="hint" style="margin-top:6px">${esc(pick.tip||'')}</div>
+    </div>
+    <div style="text-align:center">
+      <div style="background:var(--primary-soft);color:var(--primary);font-weight:650;padding:8px 12px;border-radius:8px;font-size:14px">${esc(pick.hashtag)}</div>
+      <button class="primary" style="margin-top:8px" onclick="openJoin('${esc(pick.hashtag).replace(/'/g,"\\'")}','${esc(pick.title).replace(/'/g,"\\'")}')">带话题投稿</button>
+    </div></div>`;
+}
+async function loadActivities(){
+  const kind=$('#activityKind').value;
+  const box=$('#activityBody');box.className='loading';box.textContent='正在拉取活动列表…';
+  const r=await call('toutiao_activity_list',{account:CUR_ACCOUNT,kind,status:'all'},null,true);
+  const d=r.data&&typeof r.data==='object'?r.data:{};
+  const list=d.activities||[];
+  if(!list.length){box.className='hint';box.textContent='未拉到活动'+(d.error?'：'+d.error:'，稍后再试');return}
+  box.className='';
+  box.innerHTML='<table><thead><tr><th>活动</th><th>奖金</th><th>参与</th><th>体裁</th><th></th></tr></thead><tbody>'
+  +list.map(a=>`<tr><td><b>${esc(a.title)}</b><div style="font-size:11px;color:var(--muted)">${esc(a.desc)}</div></td><td style="color:var(--primary);white-space:nowrap">${esc(a.bonus)}</td><td style="white-space:nowrap">${esc(a.participants)}</td><td>${({article:'文章',video:'视频',all:'图文/视频'})[a.kind]||'—'}${a.currentMonth?' <span class="tag ok">当月</span>':''}</td><td><button class="sm" onclick="openJoin('${esc(a.hashtag).replace(/'/g,"\\'")}','${esc(a.title).replace(/'/g,"\\'")}')">投稿</button></td></tr>`).join('')
+  +'</tbody></table><div class="hint" style="margin-top:8px">共 '+list.length+' 个活动 · 参与方式：发布内容带活动话题 '+esc(list[0].hashtag)+' 这样的标签即算投稿</div>';
+}
+function openJoin(hashtag,title){
+  $('#activityJoinCard').style.display='';
+  $('#joinHashtag').textContent=hashtag+'（'+title+'）';
+  $('#joinContent').value='';
+  $('#joinOut').className='result';$('#joinOut').textContent='';
+  $('#activityJoinCard').scrollIntoView({behavior:'smooth'});
+}
+async function submitActivityJoin(){
+  const hashtag=($('#joinHashtag').textContent||'').split('（')[0];
+  const content=$('#joinContent').value.trim();
+  if(!content){toast('先写一段正文',true);return}
+  busy(true);toast('正在生成带话题草稿…');
+  const r=await call('toutiao_activity_join',{account:CUR_ACCOUNT,hashtag,content},'#joinOut');
+  busy(false);
+  if(r.ok)toast('已保存草稿（含话题 '+hashtag+'），可在「草稿与队列」查看/发布');
+}
+async function registerAccount(){
+  const name=$('#newAcctName').value.trim();if(!name){toast('请输入账号名',true);return}
+  const prm={name};
+  const lb=$('#newAcctLabel').value.trim();if(lb)prm.label=lb;
+  const ps=$('#newAcctPos').value.trim();if(ps)prm.positioning=ps;
+  const gl=$('#newAcctGoal').value.trim();if(gl)prm.goal=gl;
+  const r=await call('toutiao_account_upsert',prm,'#r-account');
+  if(r.ok){
+    toast('账号已登记，正在为你弹出扫码登录小窗…');
+    await reloadAccounts();
+    switchAccount(name);
+    // 在桌面小精灵的内嵌小窗弹出该账号的扫码登录页，扫码后登录态自动同步回本地
+    try{ await post('/api/window/notify',{type:'browser',url:'https://mp.toutiao.com/auth/page/login',account:name,reason:'新账号 '+name+' 扫码登录'}); }catch(e){}
+    setTimeout(()=>go('login'),700);
+  }
+}
+initAccounts().then(()=>{loadStatus();loadHome()});
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* 与浮动菜单/工作台同一套石墨底＋品牌红（原来是紫色，和别的窗不是一家人） */
+  :root{
+    --panel1:#1c1f27; --panel2:#14161c;
+    --line:#2b3038; --line2:#23272f; --field:#0f1116;
+    --txt:#e9ecf1; --muted:#939baa; --faint:#6d7583;
+    --accent:#ff6b4a; --accent2:#d1452a;
+  }
+  html,body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;overflow:hidden;
+    user-select:none;background:transparent;width:100%;height:100%;color:var(--txt);
+    -webkit-font-smoothing:antialiased}
+  .card{width:100%;height:100%;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,var(--panel1),var(--panel2));
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 24px 64px rgba(0,0,0,.58),0 2px 10px rgba(0,0,0,.42);
+    overflow:hidden;-webkit-app-region:no-drag}
+  .hd{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line2);
+    -webkit-app-region:drag;cursor:default}
+  .hd b{flex:1;font-size:12.5px;font-weight:600}
+  .hd .ic{display:grid;place-items:center;color:var(--accent)}
+  .hd .x{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
+    color:var(--faint);cursor:pointer;-webkit-app-region:no-drag;transition:.15s}
+  .hd .x:hover{background:#242833;color:var(--txt)}
+  .hd svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hd .ic svg{width:15px;height:15px}
+  .hd .x svg{width:13px;height:13px}
+
+  .bd{padding:11px 12px 12px;display:flex;flex-direction:column;gap:9px;flex:1}
+  .fld label{display:block;font-size:10px;color:var(--faint);margin-bottom:4px}
+  .fld input{width:100%;padding:7px 9px;border-radius:8px;border:1px solid #282d36;
+    background:var(--field);color:var(--txt);font-size:12px;outline:none;font-family:inherit}
+  .fld input::placeholder{color:#525a67}
+  .fld input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff6b4a1f}
+  .hint{font-size:10px;color:var(--faint);line-height:1.55}
+  .msg{font-size:11px;color:#f0a92f;min-height:14px;line-height:1.4}
+  .msg.ok{color:#3ecf8e}
+  .acts{display:flex;gap:8px;margin-top:auto;padding-top:2px}
+  .acts button{flex:1;padding:8px;border-radius:9px;font-size:12px;cursor:pointer;
+    border:1px solid #282d36;background:#1e222a;color:var(--muted);transition:.14s}
+  .acts button:hover{background:#262b34;border-color:#3a4150;color:var(--txt)}
+  .acts .go{background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-color:#ff6b4a88;color:#fff;font-weight:600}
+  .acts .go:hover{filter:brightness(1.07);color:#fff}
+  .acts .go:disabled{opacity:.5;cursor:default;filter:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+</svg>
+<div class="card">
+  <div class="hd">
+    <span class="ic"><svg><use href="#i-plus"/></svg></span>
+    <b>添加账号</b>
+    <span class="x" id="close" title="关闭"><svg><use href="#i-x"/></svg></span>
+  </div>
+  <div class="bd">
+    <div class="fld"><label>账号名（必填，用于本地标识）</label><input id="name" placeholder="例如：小号A / 职场号"></div>
+    <div class="fld"><label>显示名（选填）</label><input id="label" placeholder="例如：星辰大海"></div>
+    <div class="hint">登记后会立即弹出该账号的扫码登录小窗，扫码完成后登录态自动同步回本地。</div>
+    <div class="msg" id="msg"></div>
+    <div class="acts">
+      <button id="cancel">取消</button>
+      <button class="go" id="go">登记并扫码</button>
+    </div>
+  </div>
+</div>
+<script>
+const I=(a,b)=>window.__TAURI_INTERNALS__.invoke(a,b);
+const hide=()=>I('hide_add_account');
+const $=id=>document.getElementById(id);
+$('close').onclick=hide;
+$('cancel').onclick=hide;
+$('msg').textContent='';
+function setMsg(t,ok){const m=$('msg');m.textContent=t;m.className='msg'+(ok?' ok':'');}
+$('go').onclick=async()=>{
+  const name=$('name').value.trim();
+  if(!name){setMsg('请输入账号名');return;}
+  const label=$('label').value.trim();
+  const btn=$('go');btn.disabled=true;
+  setMsg('正在登记账号…');
+  try{
+    const r=await I('submit_add_account',{name,label});
+    if(r&&r.ok){setMsg('已登记，正在弹出扫码登录小窗…',true);}
+    else{setMsg((r&&r.error)||'登记失败');btn.disabled=false;}
+  }catch(e){setMsg('登记失败：'+(e.message||e));btn.disabled=false;}
+};
+window.addEventListener('focus',()=>{$('name').focus();});
+window.addEventListener('blur',()=>setTimeout(hide,250));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+</script>
+</body>
+</html>

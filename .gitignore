@@ -1,0 +1,33 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.build/
+src-tauri/target/
+src-tauri/gen/
+__pycache__/
+*.pyc
+
+# 运行时二进制与浏览器缓存（由 tools/pack-app.sh 与运行时包提供）
+bin/
+assets/baked/
+assets/pavo-library/
+
+# 账号产生的媒体素材
+images/
+videos/
+
+# 打包/安装产物
+*.app/
+*.zip
+*.dmg
+
+# 备份与系统文件
+*.bak-*
+*.bak
+.DS_Store
+.workbuddy/
+
+# 本机运行时状态
+*.log
+runtime*.json
+!dist/runtime/runtime*.json

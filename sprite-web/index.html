@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:transparent;user-select:none;
+    font-family:-apple-system,"PingFang SC",sans-serif;color:#e6edf3}
+  .stage{position:relative;width:100%;height:100%}
+
+  /* ============ 小人本体 ============
+     全场唯一一个，收起态/展开态都是它，不裁切、不缩放、不换位置。 */
+  .sprite{position:absolute;width:128px;height:172px;transform:translate(-50%,-50%);z-index:5;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;padding:2px}
+  /* 图片不能吃鼠标事件：否则 WebKit 会把"按住拖"当成拖拽图片，
+     进入 HTML5 drag-and-drop，鼠标事件全被它接管，窗口就拖不动了 */
+  /* object-fit:contain —— 图片按自身比例整体缩放塞进窗里，绝不裁切、不变形；
+     窗口本身也按图片比例开（见后端 sprite_box），所以连黑边都不会有。 */
+  .sprite .avatar{width:100%;height:100%;object-fit:contain;object-position:center;
+    display:block;pointer-events:none;-webkit-user-drag:none;
+    animation:float 4.4s ease-in-out infinite}
+  body:not(.idle) .sprite .avatar{animation:none}
+  /* 只上下浮 2px、不旋转：旋转会让方图的四个角顶出窗口被裁掉 */
+  @keyframes mpop{0%{opacity:.3;margin-top:2px}100%{opacity:.9;margin-top:0}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+
+  /* ============ 菜单：一张弓 ============
+     位置全部由 Rust 算好（弓形），这里只负责摆和动画。 */
+  .pad{position:absolute;z-index:3;pointer-events:none}
+
+  /* ============ 气泡 ============
+     任务/发布开始前，小人头上冒一句「去执行：xxx」。
+     白底深字，在任何桌面背景上都看得清；收起态由 Rust 把窗口临时撑高一条给它让位。 */
+  .bub{position:absolute;left:0;top:0;z-index:8;max-width:170px;
+    padding:6px 9px;border-radius:10px;background:#fff;color:#12212e;
+    font-size:11px;line-height:1.35;letter-spacing:.1px;
+    box-shadow:0 8px 20px #00000059,0 0 0 1px #ffffff1f;
+    opacity:0;transform:translate(-50%,-100%) translateY(4px) scale(.96);
+    transform-origin:50% 100%;
+    transition:opacity .16s ease,transform .18s cubic-bezier(.2,.7,.3,1);
+    pointer-events:none;white-space:normal;word-break:break-word}
+  .bub.show{opacity:1;transform:translate(-50%,-100%) translateY(0) scale(1)}
+  .bub:after{content:'';position:absolute;left:50%;bottom:-5px;margin-left:-5px;
+    width:0;height:0;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+
+  /* ============ 任务表 ============
+     原来这里是一段写死的四行文案，跟真实任务完全对不上。改成表格，读服务端真数据。 */
+  .ib table.tt{width:100%;border-collapse:collapse;font-size:10px;line-height:1.3}
+  .ib table.tt th{text-align:left;color:#7d94ab;font-weight:500;padding:2px 3px;border-bottom:1px solid #24384a}
+  .ib table.tt td{padding:3px;border-bottom:1px solid #1a2b3a;vertical-align:top;color:#c9d8e6}
+  .ib table.tt tr:last-child td{border-bottom:0}
+  .ib table.tt td.s{width:14px;text-align:center;font-size:9px}
+  .ib td.s.pending{color:#f0b429}.ib td.s.running{color:#14b8a6}
+  .ib td.s.failed{color:#ef4444}.ib td.s.done{color:#22c55e}
+  .ib .cnt{color:#7d94ab;font-size:9.5px;margin:2px 0 4px}
+
+  /* 石墨底＋品牌红，与工作台/四个小窗一套配色。
+     按钮一律摆正：以前跟着扇骨旋转，端点歪到 40 多度，像一堆歪掉的旋钮。 */
+  .rb{position:absolute;left:0;top:0;border-radius:calc(11px * var(--sc,1));
+    display:flex;align-items:center;justify-content:center;gap:calc(6px * var(--sc,1));
+    padding:0 calc(10px * var(--sc,1));
+    background:linear-gradient(180deg,#242833,#191d26);border:1px solid #3a4150;
+    box-shadow:0 6px 18px #0000007a,inset 0 1px 0 #ffffff12;
+    cursor:pointer;opacity:0;pointer-events:none;
+    transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) scale(.5);
+    transition:transform .46s cubic-bezier(.17,.67,.12,.99),opacity .26s ease,
+               background .15s,border-color .15s,box-shadow .15s;
+    transition-delay:calc(var(--k) * 26ms)}
+  body.expanded .rb{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  body.info-mode .rb,body.settings-mode .rb{opacity:0;transition-delay:0s;transition-duration:.14s}
+  .rb svg{width:calc(15px * var(--sc,1));height:calc(15px * var(--sc,1));flex:none;
+    fill:none;stroke:#9aa3b2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+    transition:stroke .15s}
+  .rb .n{font-size:calc(11px * var(--sc,1));line-height:1;color:#dbe3ed;white-space:nowrap;letter-spacing:.1px}
+  body.no-label .rb .n{display:none}
+  .rb:hover{background:linear-gradient(180deg,#302629,#211c20);border-color:#ff6b4a;
+    box-shadow:0 8px 22px #ff6b4a30}
+  .rb:hover svg{stroke:#ff6b4a}
+  /* 消息/任务带一个小红点当有新内容，不再整块涂成紫色 */
+  .rb.msg:after,.rb.task:after{content:'';position:absolute;right:5px;top:5px;width:5px;height:5px;
+    border-radius:50%;background:#ff6b4a;box-shadow:0 0 5px #ff6b4a99}
+  .rb.primary{background:linear-gradient(135deg,#ff6b4a,#d1452a);border-color:#ff8a70;
+    color:#fff;box-shadow:0 6px 18px #ff6b4a40}
+  .rb.primary svg{stroke:#fff}
+  .rb.primary .n{color:#fff;font-weight:600}
+
+  /* ============ 小人身侧的字 ============ */
+  .info{position:absolute;z-index:8;display:flex;flex-direction:column;padding:8px 9px;
+    border-radius:12px;
+    background:linear-gradient(158deg,#101b28e8,#0a1119ea);
+    border:1px solid #ffffff21;box-shadow:0 8px 20px #00000059;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease,visibility .18s}
+  body.info-mode .info{opacity:1;visibility:visible;pointer-events:auto}
+
+  .info .ih{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+  .info .tab{display:inline-flex;align-items:center;gap:3px;font-size:9px;line-height:1.5;
+    color:#9db3c9;background:#ffffff14;border:1px solid #ffffff1f;
+    border-radius:5px;padding:1px 5px;cursor:pointer;white-space:nowrap}
+  .info .tab svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+  .info .tab.on{color:#fff;background:#ff6b4a99;border-color:#ff9a83}
+  .info .x{margin-left:auto;color:#9db2c9;font-size:10px;cursor:pointer;padding:0 2px}
+  .info .t{font-size:8.5px;font-weight:600;color:#b9cddf;margin-bottom:3px;letter-spacing:.3px}
+  .info .ib{flex:1;overflow-y:auto;font-size:9.5px;line-height:1.4;color:#c9d8e6;padding-right:2px}
+  .info .ib::-webkit-scrollbar{width:2px}
+  .info .ib::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:2px}
+  .info .k{color:#8299b1;font-size:8px;display:block;margin-top:4px}
+  .info .v{color:#e2edf7;font-size:10px;display:block;line-height:1.35}
+  .info .v.g{color:#3ddc97}.info .v.w{color:#fbbf24}
+  .info .lg{font-family:monospace;font-size:8px;color:#9fb3c8;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;line-height:1.45;display:block}
+  .info .go{margin-top:4px;padding-top:4px;border-top:1px solid #ffffff1f;font-size:8px;
+    color:#ff9a83;text-align:center;cursor:pointer}
+
+  /* ============ 设置卡片 ============
+     和小人同窗，挂在小人外侧；高度由 Rust 给，内部滚动。 */
+  .settings{position:absolute;z-index:9;display:none;flex-direction:column;
+    border-radius:14px;overflow:hidden;
+    background:linear-gradient(160deg,#0f1a26f7,#0a121bfb);
+    border:1px solid #ffffff26;box-shadow:0 18px 46px #000000b3,0 0 0 1px #00000066}
+  body.settings-mode .settings{display:flex}
+  .sh{display:flex;align-items:center;gap:6px;padding:10px 12px 9px;
+    border-bottom:1px solid #ffffff17;flex:none}
+  .sh .ht{font-size:12px;font-weight:600;letter-spacing:.2px}
+  .sh .sub{font-size:9px;color:#7d93a9;margin-left:2px}
+  .sh .sx{margin-left:auto;font-size:12px;color:#9db2c9;cursor:pointer;padding:0 3px}
+  .sh .sx:hover{color:#fff}
+  .sb{flex:1;overflow-y:auto;padding:8px 12px 4px}
+  .sb::-webkit-scrollbar{width:4px}
+  .sb::-webkit-scrollbar-thumb{background:#ffffff2e;border-radius:3px}
+  .sg{margin-bottom:10px}
+  .st{font-size:9px;color:#7f96ad;letter-spacing:.4px;margin:0 0 5px 1px;text-transform:uppercase}
+  .mr{display:flex;align-items:center;gap:6px;height:22px;padding:0 4px;border-radius:6px}
+  .mr:hover{background:#ffffff0f}
+  .mr.off{opacity:.45}
+  .mr input{accent-color:#ff6b4a;width:12px;height:12px;cursor:pointer}
+  .mr .mk{display:flex;align-items:center;gap:6px;flex:1;height:100%;cursor:pointer}
+  .mr .mi{width:15px;height:15px;display:grid;place-items:center;flex:none}
+  .mr .mi svg{width:13px;height:13px;fill:none;stroke:#9aa3b2;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round}
+  .mr .mn{font-size:11px;color:#cfdded;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mr .mo{font-size:11px;color:#7f96ad;cursor:pointer;padding:0 3px;line-height:1}
+  .mr .mo:hover{color:#ff9a83}
+  .mr.off .mo{pointer-events:none;opacity:.3}
+  .sr{display:flex;align-items:center;gap:8px;height:23px}
+  .sr .lb{font-size:10.5px;color:#b3c6d8;width:60px;flex:none}
+  .sr input[type=range]{flex:1;height:4px;-webkit-appearance:none;appearance:none;
+    background:#1c2f42;border-radius:3px;outline:none;cursor:pointer}
+  .sr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+    border-radius:50%;background:#ff6b4a;border:2px solid #16181d;box-shadow:0 1px 4px #0000008c;cursor:pointer}
+  .sr input[type=range]::-webkit-slider-thumb:hover{background:#ff8a70}
+  .sr .vv{font-size:10px;color:#ff9a83;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+  .sr .sl{margin-left:auto;max-width:168px;background:#13202c;color:#cfdded;border:1px solid #2b4257;
+    border-radius:5px;font-size:10px;padding:2px 4px;outline:none;font-family:inherit;cursor:pointer}
+  .pk{font-size:10px;color:#b3c6d8;background:#16283a;border:1px solid #2b4257;border-radius:6px;
+    padding:2px 7px;cursor:pointer;white-space:nowrap}
+  .pk:hover{background:#1f3548;color:#fff}
+  .pk.on{background:#d1452a;border-color:#ff6b4a;color:#fff}
+  .ck{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#b3c6d8;height:23px;cursor:pointer}
+  .ck input{accent-color:#ff6b4a;width:12px;height:12px}
+  .ck select{margin-left:auto;background:#13202c;color:#cfdded;border:1px solid #2b4257;
+    border-radius:5px;font-size:10px;padding:1px 4px;outline:none}
+  .ck input[type=text]{flex:1;min-width:0;margin-left:auto;width:auto;height:auto;
+    background:#13202c;color:#cfdded;border:1px solid #2b4257;border-radius:5px;
+    font-size:10px;padding:2px 5px;outline:none;font-family:inherit;user-select:text}
+  .ck input[type=text]:focus{border-color:#ff6b4a}
+  .sf{flex:none;display:flex;gap:8px;padding:9px 12px;border-top:1px solid #ffffff17}
+  .sf button{flex:1;height:27px;border-radius:8px;font-size:11px;cursor:pointer;
+    background:#18293a;color:#c3d4e4;border:1px solid #2b4257;font-family:inherit}
+  .sf button:hover{background:#1f3548;color:#fff}
+  .sf button.pri{background:linear-gradient(135deg,#ff6b4a,#d1452a);border-color:#ff8a70;color:#fff;font-weight:600}
+  .tip{font-size:9px;color:#6f869c;line-height:1.5;margin:2px 0 6px}
+
+  /* 滚动提示：屏幕放不下时才露一下「第几 / 共几」，滚完自己淡掉 */
+  .more{position:absolute;z-index:8;pointer-events:none;font-size:9px;line-height:1.5;
+    color:#d7e6f3;background:#0c1824e6;border:1px solid #ffffff26;border-radius:999px;
+    padding:2px 8px;white-space:nowrap;opacity:0;transition:opacity .2s}
+  .more .ar{color:#ff9a83;font-size:10px}
+  .more.show{opacity:.9;animation:mpop .28s ease}
+  body:not(.expanded) .more,
+  body.info-mode .more, body.settings-mode .more{opacity:0}
+  /* 滚动换页时不要一条条飞进来，就地替换 */
+  body.swap .rb{transition:none!important}
+
+  /* ============ 分组面板（menu_style = panel，默认） ============
+     贴着小人的一张窄卡片：4 组各一行标题，12 项排成行。比扇面窄一半、不挡正文。 */
+  .panel{position:absolute;z-index:4;display:none;flex-direction:column;
+    padding:8px;overflow-y:auto;overflow-x:hidden;
+    background:linear-gradient(160deg,#22262f,#191c23);
+    border:1px solid #3a4150;border-radius:14px;
+    box-shadow:0 12px 34px #00000091,inset 0 1px 0 #ffffff10;
+    opacity:0;transform:scale(.96);transform-origin:50% 50%;
+    transition:opacity .18s ease,transform .2s cubic-bezier(.2,.7,.3,1)}
+  body.panel-mode.expanded .panel{display:flex;opacity:1;transform:scale(1)}
+  body.info-mode .panel,body.settings-mode .panel{opacity:0;pointer-events:none}
+  .panel::-webkit-scrollbar{width:5px}
+  .panel::-webkit-scrollbar-thumb{background:#454c5a;border-radius:3px}
+  .pg{font-size:10px;line-height:1;color:#6e7a8c;letter-spacing:.6px;
+    padding:7px 8px 3px;display:flex;align-items:center;gap:6px}
+  .pg:first-child{padding-top:3px}
+  .pg:after{content:'';flex:1;height:1px;background:#ffffff12}
+  .pi{display:flex;align-items:center;gap:9px;min-height:32px;padding:0 8px;border-radius:7px;
+    cursor:pointer;color:#dbe3ed;position:relative;transition:background .12s,color .12s}
+  .pi svg{width:15px;height:15px;flex:none;fill:none;stroke:#9aa3b2;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;transition:stroke .12s}
+  .pi .n{font-size:12px;line-height:1;flex:1;white-space:nowrap}
+  .pi .kb{font-size:10px;color:#5d6878;font-variant-numeric:tabular-nums;
+    border:1px solid #3a4150;border-radius:4px;padding:1px 4px;line-height:1.2}
+  .pi:hover,.pi.focus{background:#ffffff0f}
+  .pi:hover svg,.pi.focus svg{stroke:#ff6b4a}
+  .pi.focus{box-shadow:inset 2px 0 0 #ff6b4a}
+  .pi.focus .kb{color:#ff8a70;border-color:#ff6b4a66}
+  .pi.primary{background:linear-gradient(135deg,#ff6b4a,#d1452a);color:#fff;
+    box-shadow:0 4px 12px #ff6b4a35}
+  .pi.primary svg{stroke:#fff}
+  .pi.primary .kb{color:#ffe0d8;border-color:#ffffff59}
+  .pi.primary:hover,.pi.primary.focus{background:linear-gradient(135deg,#ff7d5f,#d94c30)}
+  .pi.msg:after,.pi.task:after{content:'';position:absolute;right:30px;width:5px;height:5px;
+    border-radius:50%;background:#ff6b4a;box-shadow:0 0 5px #ff6b4a99}
+  body.no-label .pi .n{display:none}
+  .panel-foot{display:flex;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid #ffffff12}
+  .panel-foot button{flex:1;font-size:10.5px;line-height:1;padding:6px 4px;border-radius:6px;
+    background:#ffffff0c;border:1px solid #3a4150;color:#9aa3b2;cursor:pointer;transition:.12s}
+  .panel-foot button:hover{border-color:#ff6b4a;color:#ff8a70}
+</style>
+<script>
+window.sprite = {
+  snapshot: () => window.__TAURI_INTERNALS__.invoke('snapshot'),
+  open: (view) => window.__TAURI_INTERNALS__.invoke('open_view', { view }),
+  restart: () => window.__TAURI_INTERNALS__.invoke('restart_server'),
+  compose: () => window.__TAURI_INTERNALS__.invoke('show_compose'),
+  toggle: (expanded) => window.__TAURI_INTERNALS__.invoke('toggle_panel', { expanded }),
+  browser: (url) => window.__TAURI_INTERNALS__.invoke('open_browser', { url: url || null, account: null }),
+  syncLogin: () => window.__TAURI_INTERNALS__.invoke('sync_login_cookies', { account: null }),
+  quit: () => window.__TAURI_INTERNALS__.invoke('quit_app'),
+  drag: () => window.__TAURI_INTERNALS__.invoke('drag_window'),
+  winPos: () => window.__TAURI_INTERNALS__.invoke('window_pos'),
+  moveTo: (x, y) => window.__TAURI_INTERNALS__.invoke('move_window', { x, y }),
+  getCfg: () => window.__TAURI_INTERNALS__.invoke('get_ui_config'),
+  saveCfg: (cfg) => window.__TAURI_INTERNALS__.invoke('save_ui_config', { cfg }),
+  openSettings: () => window.__TAURI_INTERNALS__.invoke('open_settings'),
+  avatar: () => window.__TAURI_INTERNALS__.invoke('sprite_avatar'),
+  saveAvatar: (bytes, ext) => window.__TAURI_INTERNALS__.invoke('save_avatar', { bytes, ext }),
+  dbg: (m) => { try{ window.__TAURI_INTERNALS__.invoke('dbg_log', { msg: String(m) }); }catch(e){} },
+  bubbleShow: (show) => window.__TAURI_INTERNALS__.invoke('bubble_show', { show }),
+  base: () => window.__TAURI_INTERNALS__.invoke('server_base'),
+};
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5.2h16v10.4H9.2L4 19.4V5.2z"/><path d="M8 9.2h8M8 12.4h5"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.6 6.2l1.4 1.4L7.6 5"/><path d="M3.6 12.2l1.4 1.4 2.6-2.6"/><path d="M3.6 18.2l1.4 1.4 2.6-2.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.6 12 3.5l9 7.1"/><path d="M5.6 9.6V20h12.8V9.6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.4a4 4 0 0 1-8 0V4z"/><path d="M8 5.6H5.2v1.2A3.2 3.2 0 0 0 8.4 10"/><path d="M16 5.6h2.8v1.2A3.2 3.2 0 0 1 15.6 10"/><path d="M12 12.4v3.8M9 20h6"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.4"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1"/><path d="M9.6 3v3M14.4 3v3M9.6 18v3M14.4 18v3M3 9.6h3M3 14.4h3M18 9.6h3M18 14.4h3"/></symbol>
+  <symbol id="i-draft" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M7.6 5v14M16.4 5v14M3 12h4.6M16.4 12H21"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.2 2.4 3.4 5.3 3.4 8.4S14.2 18 12 20.4C9.8 18 8.6 15.1 8.6 12S9.8 6 12 3.6z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20.2 12a8.2 8.2 0 1 1-2.5-5.9"/><path d="M20.6 4.2v4.4h-4.4"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.4v8"/><path d="M7 6.6a7.6 7.6 0 1 0 10 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.5 7.5l2.2 1.3M17.3 15.2l2.2 1.3M4.5 16.5l2.2-1.3M17.3 8.8l2.2-1.3"/></symbol>
+</svg>
+  <div class="stage">
+    <div class="pad" id="pad"></div>
+    <div class="panel" id="panel"></div>
+    <div class="bub" id="bub"></div>
+    <div class="sprite" id="sprite">
+      <img class="avatar" id="avatar" src="wukong.png" alt="机甲小悟空">
+    </div>
+    <div class="info" id="info">
+      <div class="ih">
+        <span class="tab on" id="tabMsg" data-k="msg"><svg><use href="#i-msg"/></svg>消息</span>
+        <span class="tab" id="tabTask" data-k="task"><svg><use href="#i-task"/></svg>任务</span>
+        <span class="x" id="infoX">✕</span>
+      </div>
+      <div class="t" id="infoTitle">最近执行</div>
+      <div class="ib" id="infoBody"></div>
+      <div class="go" id="infoGo">进入全局页面 →</div>
+    </div>
+
+    <div class="more" id="more"></div>
+
+    <div class="settings" id="set">
+      <div class="sh">
+        <span class="ht">⚙️ 设置</span><span class="sub" id="setPath">~/.toutiao-ops/ui.json</span>
+        <span class="sx" id="setX">✕</span>
+      </div>
+      <div class="sb">
+        <div class="sg">
+          <div class="st">菜单（勾选显示 · ↑↓ 调顺序）</div>
+          <label class="ck">菜单形态
+            <select id="sStyle" class="sl">
+              <option value="panel">紧凑面板（推荐）</option>
+              <option value="fan">扇形展开</option>
+            </select>
+          </label>
+          <div id="menuList"></div>
+          <div class="tip">紧凑面板：贴着小人的分组卡片，不挡正文，支持 1–9 / ↑↓ / Enter / Esc。扇形：原来的展开方式。</div>
+        </div>
+        <div class="sg">
+          <div class="st">扇子</div>
+          <div class="sr"><span class="lb">张角</span><input type="range" id="sFan" min="40" max="220" step="5"><span class="vv" id="vFan">150°</span></div>
+          <div class="sr"><span class="lb">按钮大小</span><input type="range" id="sScale" min="0.75" max="1.45" step="0.05"><span class="vv" id="vScale">1.0×</span></div>
+          <div class="sr"><span class="lb">离小人</span><input type="range" id="sNear" min="0" max="40" step="1"><span class="vv" id="vNear">8</span></div>
+          <div class="sr"><span class="lb">按钮间距</span><input type="range" id="sGap" min="0" max="30" step="1"><span class="vv" id="vGap">10</span></div>
+        </div>
+        <div class="sg">
+          <div class="st">小精灵</div>
+          <div class="sr"><span class="lb">大小</span><input type="range" id="sSprite" min="0.6" max="1.6" step="0.05"><span class="vv" id="vSprite">1.0×</span></div>
+          <div class="sr"><span class="lb">挂在</span>
+            <select id="sSide" class="sl">
+              <option value="auto">自动（空的那侧）</option>
+              <option value="down">固定向下</option>
+              <option value="up">固定向上</option>
+              <option value="left">固定向左</option>
+              <option value="right">固定向右</option>
+            </select>
+          </div>
+          <div class="sr"><span class="lb">形象</span>
+            <span class="pk" data-img="wukong.png" data-aspect="0.744">🐒 悟空</span>
+            <span class="pk" data-img="wukong-icon.png" data-aspect="1">🖼 图标</span>
+            <span class="pk" id="pkFile">📁 选图…</span>
+            <input type="file" id="pkInput" accept="image/*" style="display:none">
+          </div>
+          <div class="tip">自定义图片会按原图比例开窗，整张图完整显示、不裁切。</div>
+          <label class="ck"><input type="checkbox" id="sIdle">小人轻微浮动</label>
+        </div>
+        <div class="sg">
+          <div class="st">行为</div>
+          <label class="ck"><input type="checkbox" id="sLabels">按钮上显示文字</label>
+          <label class="ck"><input type="checkbox" id="sHover">鼠标悬停自动展开</label>
+          <label class="ck">摘要刷新间隔
+            <select id="sRefresh">
+              <option value="3">3 秒</option><option value="6">6 秒</option>
+              <option value="10">10 秒</option><option value="30">30 秒</option><option value="60">60 秒</option>
+            </select>
+          </label>
+          <label class="ck">默认话题
+            <input type="text" id="sTopics" placeholder="历史,人文" title="逗号分隔。发布图文时自动以 #话题# 加在正文末尾，留空则不加">
+          </label>
+          <div class="tip">图文页没有话题控件，只能写在正文末尾；多个用逗号分隔，最多 5 个。</div>
+          <label class="ck"><input type="checkbox" id="sBubble">任务执行前冒泡</label>
+          <label class="ck">气泡停留
+            <select id="sBubbleSec">
+              <option value="5">5 秒</option><option value="8">8 秒</option>
+              <option value="12">12 秒</option><option value="20">20 秒</option>
+            </select>
+          </label>
+          <div class="tip">开会话、发稿、跑任务前，小人头上会冒一句它在干什么；不想被打扰就关掉。</div>
+        </div>
+      </div>
+      <div class="sf">
+        <button id="setReset">恢复默认</button>
+        <button id="setSave" class="pri">保存并应用</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const spriteEl = $('#sprite'), pad = $('#pad'), info = $('#info'), setEl = $('#set');
+  let expanded = false, snap = null, infoKind = null, lay = null, settingsMode = false;
+
+  /* 菜单目录：id 是和 Rust 的 MENU_IDS 一一对应的，改名/换图标只动这里 */
+  const CATALOG = {
+    msg:      {k:'msg',    n:'消息',     info:'msg', cls:'msg'},
+    task:     {k:'task',   n:'任务',     info:'task', cls:'task'},
+    home:     {k:'home',   n:'工作台',   route:'home'},
+    login:    {k:'plus',   n:'添加账号', route:'login'},
+    activity: {k:'trophy', n:'活动',     route:'activity'},
+    brain:    {k:'cpu',    n:'AI',       route:'brain'},
+    drafts:   {k:'draft',  n:'草稿',     route:'drafts'},
+    video:    {k:'film',   n:'做视频',   cmd:'compose', cls:'primary'},
+    browser:  {k:'globe',  n:'浏览器',   route:'browser'},
+    sync:     {k:'sync',   n:'同步',     cmd:'sync'},
+    restart:  {k:'power',  n:'重启',     cmd:'restart'},
+    settings: {k:'gear',   n:'设置',     cmd:'settings'},
+  };
+  const ALL_IDS = Object.keys(CATALOG);
+  /* 面板分组：顺序固定，位置稳定，符合「方向/位置肌肉记忆」；用户隐藏的项不显示 */
+  const GROUPS = [
+    { label:'常用',   ids:['video','home','drafts','msg'] },
+    { label:'运营',   ids:['task','activity','brain'] },
+    { label:'内容',   ids:['browser','sync'] },
+    { label:'账号与系统', ids:['login','restart','settings'] },
+  ];
+  const DEFAULT_CFG = {
+    menuStyle:'panel',
+    fanAngle:150, nearGap:8, btnGap:10, btnScale:1, labels:true,
+    hoverExpand:false, refreshSec:6, menus:ALL_IDS.slice(),
+    spriteScale:1, spriteIdle:true, spriteImage:'wukong.png', spriteAspect:0, side:'auto',
+    defaultTopics:'', bubbleTask:true, bubbleSec:8,
+  };
+  let cfg = JSON.parse(JSON.stringify(DEFAULT_CFG));
+  let rbs = [];
+  let timer = null;
+
+  /* ---------- 滚动：屏幕放不下时只摆一部分，其余滚动查看 ----------
+     Rust 算好「这一次能摆几个」(lay.visible)，这里按 scrollOff 从菜单里切一段出来。
+     位置和个数都由 Rust 给，所以按钮间距永远是配置里的那个值，不会挤在一起。 */
+  let scrollOff = 0, builtVis = -1, wheelAcc = 0;
+
+  const isPanel = () => !!(lay && lay.style === 'panel');
+  const panelEl = $('#panel');
+  let panelRows = [];   // 面板里可点的行，键盘操作用
+  let focusIdx = 0;     // 当前键盘焦点行
+
+  function menuWindow(){
+    const total = cfg.menus.length;
+    let vis = (lay && lay.visible > 0) ? Math.min(lay.visible, total) : total;
+    vis = Math.max(1, vis);
+    scrollOff = Math.max(0, Math.min(scrollOff, total - vis));
+    return { total, vis, items: cfg.menus.slice(scrollOff, scrollOff + vis) };
+  }
+
+  /* ---------- 按配置生成按钮（只生成当前这一屏可见的） ---------- */
+  function buildButtons(){
+    if(isPanel()){ buildPanel(); return; }
+    const { items } = menuWindow();
+    pad.innerHTML = '';
+    rbs = [];
+    items.forEach((id,k)=>{
+      const b = CATALOG[id]; if(!b) return;
+      const el = document.createElement('div');
+      el.className = 'rb' + (b.cls ? ' '+b.cls : '');
+      el.style.setProperty('--k', k);
+      el.innerHTML = `<svg><use href="#i-${b.k}"/></svg><span class="n">${b.n}</span>`;
+      el.onclick = (e)=>{ e.stopPropagation(); handleBtn(b,el); };
+      pad.appendChild(el);
+      rbs.push(el);
+    });
+    document.body.classList.toggle('no-label', !cfg.labels);
+    if(lay) applyPositions(lay);
+    // 已经展开时换页：不做飞入动画，否则每次滚动都像重新展开一次
+    if(expanded && !settingsMode){
+      document.body.classList.add('swap');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('swap')));
+    }
+    updateMore();
+  }
+
+  /* ---------- 分组面板：按 GROUPS 把可见菜单排成 4 组行 ---------- */
+  function buildPanel(){
+    panelEl.innerHTML = '';
+    panelRows = [];
+    let idx = 0;
+    const shown = new Set(cfg.menus);
+    GROUPS.forEach(g=>{
+      const ids = g.ids.filter(id=>shown.has(id) && CATALOG[id]);
+      if(!ids.length) return;
+      const gh = document.createElement('div');
+      gh.className = 'pg';
+      gh.textContent = g.label;
+      panelEl.appendChild(gh);
+      ids.forEach(id=>{
+        const b = CATALOG[id];
+        const el = document.createElement('div');
+        el.className = 'pi' + (b.cls ? ' '+b.cls : '');
+        el.dataset.k = id;
+        const kb = idx < 9 ? `<span class="kb">${idx+1}</span>` : '';
+        el.innerHTML = `<svg><use href="#i-${b.k}"/></svg><span class="n">${b.n}</span>${kb}`;
+        el.onclick = (e)=>{ e.stopPropagation(); focusIdx = idx; handleBtn(b,el); };
+        el.onmouseenter = ()=>{ focusIdx = idx; };
+        panelEl.appendChild(el);
+        panelRows.push({ id, b, el, idx });
+        idx++;
+      });
+    });
+    // 底部三个快捷操作，跟工作台一致
+    const foot = document.createElement('div');
+    foot.className = 'panel-foot';
+    foot.innerHTML = '<button data-a="compose">做视频</button>'+
+                     '<button data-a="browser">头条后台</button>'+
+                     '<button data-a="settings">设置</button>';
+    foot.querySelectorAll('button').forEach(btn=>{
+      btn.onclick = (e)=>{
+        e.stopPropagation();
+        const a = btn.dataset.a;
+        if(a==='compose') window.sprite.compose();
+        else if(a==='browser') window.sprite.browser();
+        else if(a==='settings') openSettings();
+        setExpanded(false);
+      };
+    });
+    panelEl.appendChild(foot);
+    if(focusIdx >= panelRows.length) focusIdx = 0;
+    applyFocus();
+  }
+
+  function applyFocus(){
+    if(!isPanel()) return;
+    panelRows.forEach((r,i)=> r.el.classList.toggle('focus', i===focusIdx));
+  }
+
+  /* 把小人、按钮块、字栏一次性摆到 Rust 给的锚点上。
+     所有坐标都以小人中心为原点量出来，小人永远是那个原点。 */
+  let lastStyle = null;
+  function place(l){
+    const styleChanged = lastStyle !== l.style;
+    lastStyle = l.style;
+    lay = l;
+    document.body.classList.toggle('panel-mode', isPanel());
+    // 能摆的个数变了、或形态切换、或面板还没建：重建
+    if((l.visible|0) !== builtVis || styleChanged || (isPanel() && !panelRows.length)){
+      builtVis = (l.visible|0);
+      buildButtons();
+    }
+    if(isPanel()){
+      // 面板模式：容器由 Rust 给的矩形定位，按钮在内部流式排布
+      if(l.panel && l.panel[2] > 0){
+        panelEl.style.left = l.panel[0]+'px';
+        panelEl.style.top  = l.panel[1]+'px';
+        panelEl.style.width  = l.panel[2]+'px';
+        panelEl.style.height = l.panel[3]+'px';
+      }
+      pad.innerHTML = '';
+      rbs = [];
+    } else {
+      panelEl.innerHTML = '';
+      panelRows = [];
+      applyPositions(l);
+    }
+    const ox = l.ox, oy = l.oy;
+
+    spriteEl.style.left = ox+'px';
+    spriteEl.style.top  = oy+'px';
+    if(l.spriteW) spriteEl.style.width  = l.spriteW+'px';
+    if(l.spriteH) spriteEl.style.height = l.spriteH+'px';
+
+    const x0 = l.left
+      ? ox - (l.spriteW/2 + 10 + l.infoW)
+      : ox + (l.spriteW/2 + 10);
+
+    pad.style.width  = (l.w||0)+'px';
+    pad.style.height = (l.h||0)+'px';
+    pad.style.left = '0px';
+    pad.style.top  = '0px';
+
+    info.style.width  = l.infoW+'px';
+    info.style.height = l.infoH+'px';
+    info.style.left = x0+'px';
+    info.style.top  = (oy - l.infoH/2)+'px';
+
+    if(l.cardW){
+      setEl.style.width  = l.cardW+'px';
+      setEl.style.height = l.cardH+'px';
+      setEl.style.left   = l.cardX+'px';
+      setEl.style.top    = l.cardY+'px';
+    }
+    updateMore();
+  }
+
+  /* 把按钮摆到 Rust 给的每个点上（个数 = 当前这一屏可见数） */
+  function applyPositions(l){
+    if(!l || !l.pts || !l.pts.length) return;
+    document.documentElement.style.setProperty('--sc', l.btnScale || cfg.btnScale || 1);
+    rbs.forEach((el,k)=>{
+      const p = l.pts[k]; if(!p) return;
+      el.style.width  = l.btnW+'px';
+      el.style.height = l.btnH+'px';
+      el.style.left = p[0]+'px';
+      el.style.top  = p[1]+'px';
+      // 起始位置朝小人方向收 42%，展开时弹性弹到扇面上
+      el.style.setProperty('--tx', ((l.ox - p[0]) * 0.42)+'px');
+      el.style.setProperty('--ty', ((l.oy - p[1]) * 0.42)+'px');
+      el.style.setProperty('--rot', ((l.rots && l.rots[k]) || 0)+'deg');
+    });
+  }
+
+  /* 滚动提示：放不下时显示「第几 / 共几」。摆在离按钮和小人都最远的那个角，
+     谁都不挡；滚动换页时数字跟着变。 */
+  function updateMore(){
+    const el = $('#more'); if(!el) return;
+    if(isPanel()){ el.classList.remove('show'); return; }
+    const { total, vis } = menuWindow();
+    if(total <= vis || !expanded){ el.classList.remove('show'); return; }
+    el.innerHTML = `<span class="ar">↕</span> ${scrollOff + 1}–${scrollOff + vis} / ${total}`;
+
+    const w = lay.w || 0, h = lay.h || 0;
+    const bw = lay.btnW || 76, bh = lay.btnH || 34;
+    const sw = lay.spriteW || 128, sh = lay.spriteH || 172;
+    // 候选：四个角。锚点 + 对应的贴边方式
+    const cands = [
+      [8, 8, '0,0'], [w - 8, 8, '-100%,0'],
+      [8, h - 8, '0,-100%'], [w - 8, h - 8, '-100%,-100%'],
+    ];
+    const boxes = [[lay.ox - sw / 2, lay.oy - sh / 2, sw, sh]];
+    (lay.pts || []).forEach(p => boxes.push([p[0] - bw / 2, p[1] - bh / 2, bw, bh]));
+    let best = null;
+    cands.forEach(c => {
+      let d = 1e9;
+      boxes.forEach(b => {
+        const dx = Math.max(b[0] - c[0], 0, c[0] - (b[0] + b[2]));
+        const dy = Math.max(b[1] - c[1], 0, c[1] - (b[1] + b[3]));
+        d = Math.min(d, Math.hypot(dx, dy));
+      });
+      if(!best || d > best.d) best = {x: c[0], y: c[1], tf: c[2], d};
+    });
+    el.style.left = best.x + 'px';
+    el.style.top  = best.y + 'px';
+    el.style.transform = `translate(${best.tf})`;
+    el.classList.add('show');
+  }
+  function flashMore(){ updateMore(); }
+
+  const esc=s=>String(s??'').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  function renderMsg(){
+    const d=snap||{};
+    const logs=(d.logTail||[]).slice(-4).reverse();
+    return {title:'最近执行',route:'home',html:
+      `<span class="k">后台服务</span><span class="v ${d.ok?'g':'w'}">${d.ok?'运行中':'未启动'}</span>`+
+      `<span class="k">协议工具</span><span class="v">${d.protocol?.tools??d.tools??'—'} 个</span>`+
+      `<span class="k">登录态</span><span class="v ${d.session?'g':'w'}">${d.session?`已登录 · 剩 ${d.session.daysLeft??'?'} 天`:'需扫码'}</span>`+
+      `<span class="k">执行记录</span>`+
+      (logs.length?logs.map(l=>`<span class="lg">${esc(l)}</span>`).join(''):'<span class="v">暂无</span>')};
+  }
+  /* 任务面板：读真实任务表（/api/tasks），表格展示，跟全局页同一份数据。
+     以前这里写死了四行「07:00 AI 巡检…」的文案，跟实际任务完全对不上。 */
+  const TSTATE={i:'·',pending:'○',running:'▶',done:'✓',failed:'✕',skipped:'–',dropped:'×'};
+  let taskCache={at:0,data:null};
+  function taskTable(){
+    const d=taskCache.data;
+    if(!d) return `<div class="cnt">读取任务表…</div>`;
+    const st=d.stat||{};
+    const rows=(d.tasks||[]).filter(t=>['pending','running','failed'].includes(t.status)).slice(0,7);
+    if(!rows.length) return `<div class="cnt">没有待办任务（今日 ${st.today||0} 条 · 已完成 ${st.done||0}）</div>`;
+    return `<div class="cnt">待办 ${st.pending||0} · 执行中 ${st.running||0} · 今日 ${st.today||0} · 可自动 ${st.auto||0}</div>
+      <table class="tt"><thead><tr><th></th><th>任务</th></tr></thead><tbody>
+      ${rows.map(t=>`<tr><td class="s ${t.status}">${TSTATE[t.status]||'·'}</td>
+        <td>${esc(String(t.title||'').slice(0,30))}${t.status==='failed'?'<span style="color:#ef4444"> · 失败</span>':''}</td></tr>`).join('')}
+      </tbody></table>`;
+  }
+  function renderTask(){
+    const d=snap||{}, dec=d.decision||{};
+    return {title:'今日任务',route:'task',html:
+      `<span class="k">今日策略</span><span class="v ${dec.status==='approved'?'g':'w'}">${dec.status==='approved'?'✅ 已批准':'⏳ 待审核'}</span>`+
+      `<span class="k">活动任务</span><span class="v g">${esc(dec.activity||'未参与')}</span>`+
+      taskTable()};
+  }
+  async function refreshTasks(){
+    try{
+      const base = await window.sprite.base();
+      const r = await fetch(base+'/api/tasks?status=all').then(x=>x.json());
+      if(r && r.tasks){ taskCache={at:Date.now(),data:r}; if(infoKind==='task') paint('task'); }
+    }catch(e){}
+  }
+  function paint(kind){
+    const r = kind==='task' ? renderTask() : renderMsg();
+    infoKind=kind;
+    $('#infoTitle').textContent=r.title;
+    $('#infoBody').innerHTML=r.html;
+    info.dataset.route=r.route;
+    $('#tabMsg').classList.toggle('on', kind!=='task');
+    $('#tabTask').classList.toggle('on', kind==='task');
+  }
+  function showInfo(kind,el){
+    paint(kind);
+    if(kind==='task') refreshTasks();
+    rbs.forEach(x=>x.classList.remove('on'));
+    if(el) el.classList.add('on');
+    document.body.classList.add('info-mode');
+  }
+  function closeInfo(){
+    document.body.classList.remove('info-mode');
+    infoKind=null;
+  }
+
+  function handleBtn(b,el){
+    window.sprite.dbg('btn '+(b.n||'?'));
+    if(b.info==='msg' || b.info==='task'){ showInfo(b.info,el); return; }
+    if(b.cmd==='settings'){ openSettings(); return; }
+    closeInfo();
+    try{
+      if(b.route) window.sprite.open(b.route);
+      else if(b.cmd==='sync') window.sprite.syncLogin();
+      else if(b.cmd==='restart') window.sprite.restart();
+      else if(b.cmd==='compose') window.sprite.compose();
+    }catch(e){}
+    setExpanded(false);
+  }
+
+  $('#infoX').onclick=(e)=>{e.stopPropagation();closeInfo();};
+  $('#tabMsg').onclick=(e)=>{e.stopPropagation();paint('msg');};
+  $('#tabTask').onclick=(e)=>{e.stopPropagation();paint('task');};
+  $('#infoGo').onclick=(e)=>{ e.stopPropagation(); const r=info.dataset.route||'home'; try{window.sprite.open(r);}catch(e){} setExpanded(false); };
+
+  /* ================= 设置面板 ================= */
+  let draft = null;
+
+  function openSettings(){
+    closeInfo();
+    document.body.classList.remove('expanded');
+    expanded = false;
+    settingsMode = true;
+    document.body.classList.add('settings-mode');
+    renderSettings();
+    Promise.resolve(window.sprite.openSettings()).then(l=>{
+      window.sprite.dbg('settings layout '+(l?JSON.stringify(l).slice(0,120):'null'));
+      if(l && typeof l==='object') place(l);
+    }).catch(e=>window.sprite.dbg('settings err '+e));
+  }
+
+  async function closeSettings(reopen){
+    settingsMode = false;
+    document.body.classList.remove('settings-mode');
+    try{
+      const l = await window.sprite.toggle(false);
+      if(l && typeof l==='object') place(l);
+    }catch(e){}
+    expanded = false;
+    document.body.classList.remove('expanded');
+    if(reopen) setTimeout(()=>setExpanded(true), 240);
+  }
+
+  function renderSettings(){
+    draft = JSON.parse(JSON.stringify(cfg));
+    renderMenuList();
+    $('#sFan').value = draft.fanAngle;  $('#vFan').textContent = draft.fanAngle+'°';
+    $('#sScale').value = draft.btnScale;  $('#vScale').textContent = draft.btnScale.toFixed(2).replace(/0$/,'')+'×';
+    $('#sNear').value  = draft.nearGap;   $('#vNear').textContent  = draft.nearGap;
+    $('#sGap').value   = draft.btnGap;    $('#vGap').textContent   = draft.btnGap;
+    $('#sStyle').value = draft.menuStyle || 'panel';
+    $('#sLabels').checked = draft.labels;
+    $('#sHover').checked  = draft.hoverExpand;
+    $('#sRefresh').value  = String(draft.refreshSec);
+    $('#sTopics').value   = draft.defaultTopics || '';
+  $('#sBubble').checked = draft.bubbleTask !== false;
+  $('#sBubbleSec').value = String(draft.bubbleSec || 8);
+    $('#sSprite').value   = draft.spriteScale;
+    $('#vSprite').textContent = fmtScale(draft.spriteScale);
+    $('#sSide').value     = draft.side;
+    $('#sIdle').checked   = draft.spriteIdle;
+    markPick();
+  }
+
+  function renderMenuList(){
+    const list = $('#menuList');
+    list.innerHTML = '';
+    ALL_IDS.forEach(id=>{
+      const b = CATALOG[id];
+      const at = draft.menus.indexOf(id);
+      const row = document.createElement('div');
+      row.className = 'mr' + (at<0 ? ' off' : '');
+      // 整行都能点（只点小方框太难瞄）：包一层 label
+      row.innerHTML = `<label class="mk"><input type="checkbox" ${at>=0?'checked':''}>
+        <span class="mi"><svg><use href="#i-${b.k}"/></svg></span><span class="mn">${b.n}</span></label>
+        <span class="mo" data-a="up">↑</span><span class="mo" data-a="dn">↓</span>`;
+      row.querySelector('input').onchange = (e)=>{
+        const i = draft.menus.indexOf(id);
+        if(e.target.checked && i<0) draft.menus.push(id);
+        if(!e.target.checked && i>=0) draft.menus.splice(i,1);
+        renderMenuList();
+      };
+      row.querySelector('[data-a=up]').onclick = ()=>moveMenu(id,-1);
+      row.querySelector('[data-a=dn]').onclick = ()=>moveMenu(id, 1);
+      list.appendChild(row);
+    });
+  }
+
+  function moveMenu(id,d){
+    const i = draft.menus.indexOf(id); if(i<0) return;
+    const j = i+d; if(j<0 || j>=draft.menus.length) return;
+    const t = draft.menus[i]; draft.menus[i] = draft.menus[j]; draft.menus[j] = t;
+    renderMenuList();
+  }
+
+  const bindRange = (id, key, fmt) => {
+    $('#'+id).oninput = (e)=>{
+      draft[key] = (key==='btnScale') ? parseFloat(e.target.value) : parseInt(e.target.value,10);
+      $('#'+id.replace('s','v')).textContent = fmt(draft[key]);
+    };
+  };
+  const fmtScale = v => v.toFixed(2).replace(/0$/,'')+'×';
+  const isCustomImg = p => typeof p==='string' && p.startsWith('/');
+  function applyAvatar(src){ if(src) $('#avatar').src = src; }
+  function markPick(){
+    document.querySelectorAll('.pk[data-img]').forEach(el=>{
+      el.classList.toggle('on', el.dataset.img === draft.spriteImage);
+    });
+    $('#pkFile').classList.toggle('on', isCustomImg(draft.spriteImage));
+  }
+  document.querySelectorAll('.pk[data-img]').forEach(el=>{
+    el.onclick = (e)=>{
+      e.stopPropagation();
+      draft.spriteImage = el.dataset.img;
+      // 内置形象也按它自己的比例开窗：方图就开正方窗，contain 正好铺满、不裁不留黑边
+      draft.spriteAspect = parseFloat(el.dataset.aspect) || 0;
+      applyAvatar(el.dataset.img);
+      markPick();
+    };
+  });
+  $('#pkFile').onclick = (e)=>{ e.stopPropagation(); $('#pkInput').click(); };
+  $('#pkInput').onchange = async (e)=>{
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    try{
+      const img = new Image(); const u = URL.createObjectURL(f);
+      await new Promise((ok,no)=>{ img.onload=ok; img.onerror=no; img.src=u; });
+      // 缩到 360×480 以内再传：既够清晰，也免得几十万字节在 IPC 里爬
+      const k = Math.min(1, 360/img.width, 480/img.height);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width*k));
+      c.height = Math.max(1, Math.round(img.height*k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      const keepPng = /png|webp|gif/i.test(f.type);
+      const b64 = c.toDataURL(keepPng?'image/png':'image/jpeg', 0.92).split(',')[1];
+      const bin = atob(b64), bytes = new Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+      const r = await window.sprite.saveAvatar(bytes, keepPng?'png':'jpg');
+      if(r && r.dataUrl){
+        // 记下原图比例：窗口会按这个比例开，contain 正好填满，不裁不压
+        draft.spriteImage = r.path; cfg.spriteImage = r.path;
+        draft.spriteAspect = Math.round((img.width/img.height)*1000)/1000;
+        cfg.spriteAspect = draft.spriteAspect;
+        applyAvatar(r.dataUrl); markPick();
+      }
+    }catch(err){ window.sprite.dbg('avatar err '+err); }
+    e.target.value = '';
+  };
+
+  bindRange('sFan','fanAngle', v=>v+'°');
+  bindRange('sSprite','spriteScale', fmtScale);
+  bindRange('sScale','btnScale', v=>v.toFixed(2).replace(/0$/,'')+'×');
+  bindRange('sNear','nearGap', v=>v);
+  bindRange('sGap','btnGap', v=>v);
+  $('#sStyle').onchange  = (e)=>{ draft.menuStyle = e.target.value; };
+  $('#sLabels').onchange = (e)=>{ draft.labels = e.target.checked; };
+  $('#sIdle').onchange   = (e)=>{ draft.spriteIdle = e.target.checked; };
+  $('#sSide').onchange   = (e)=>{ draft.side = e.target.value; };
+  $('#sHover').onchange  = (e)=>{ draft.hoverExpand = e.target.checked; };
+  $('#sRefresh').onchange= (e)=>{ draft.refreshSec = parseInt(e.target.value,10); };
+  $('#sTopics').oninput  = (e)=>{ draft.defaultTopics = e.target.value; };
+  $('#sBubble').onchange = (e)=>{ draft.bubbleTask = e.target.checked; };
+  $('#sBubbleSec').onchange = (e)=>{ draft.bubbleSec = parseInt(e.target.value,10) || 8; };
+
+  $('#setX').onclick = (e)=>{ e.stopPropagation(); closeSettings(false); };
+  $('#setReset').onclick = (e)=>{
+    e.stopPropagation();
+    draft = JSON.parse(JSON.stringify(DEFAULT_CFG));
+    renderSettings();
+  };
+  $('#setSave').onclick = async (e)=>{
+    e.stopPropagation();
+    if(!draft.menus.length){ draft.menus = ALL_IDS.slice(); }
+    try{
+      const r = await window.sprite.saveCfg(draft);
+      if(r && r.config) cfg = r.config;
+    }catch(err){}
+    buildButtons();
+    applyLook();
+    startTimer();
+    closeSettings(true);   // 收起再展开：让新配置立刻生效
+  };
+  setEl.addEventListener('click', e=>e.stopPropagation());
+  document.addEventListener('keydown', e=>{
+    if(settingsMode){ if(e.key==='Escape') closeSettings(false); return; }
+    if(infoKind){ if(e.key==='Escape') closeInfo(); return; }
+    if(!expanded || !isPanel()) return;
+    const k = e.key;
+    if(k==='Escape'){ e.preventDefault(); setExpanded(false); return; }
+    if(k==='ArrowDown' || k==='ArrowUp'){
+      e.preventDefault();
+      if(!panelRows.length) return;
+      focusIdx = (focusIdx + (k==='ArrowDown'?1:-1) + panelRows.length) % panelRows.length;
+      applyFocus();
+      const el = panelRows[focusIdx].el;
+      if(el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(k==='Enter'){
+      e.preventDefault();
+      const r = panelRows[focusIdx]; if(!r) return;
+      handleBtn(r.b, r.el); return;
+    }
+    if(/^[1-9]$/.test(k)){
+      const i = parseInt(k,10)-1;
+      if(i < panelRows.length){
+        e.preventDefault();
+        focusIdx = i; applyFocus();
+        const r = panelRows[i];
+        handleBtn(r.b, r.el);
+      }
+      return;
+    }
+  });
+
+  /* ================= 展开/收起 ================= */
+    /* ================= 气泡：任务/发布开始前冒一句 ================= */
+  let lastBubbleAt = 0, bubUp = false, bubTimer = null, SPRITE_BASE = null;
+  function paintBubble(){
+    const l = lay || {ox:64, oy:86, spriteW:128, spriteH:172};
+    const el = $('#bub');
+    const sw = l.spriteW || 128;
+    // 窗口宽度就只有小人那么宽，气泡不能超过它，否则会被窗口裁掉一半字
+    el.style.maxWidth = Math.max(96, sw - 8) + 'px';
+    el.style.left = l.ox + 'px';
+    el.style.top  = (l.oy - (l.spriteH||172)/2 - 8) + 'px';
+  }
+  async function showBubble(b){
+    const el = $('#bub');
+    el.textContent = b.text;
+    // 收起态：窗口临时往上撑高一条，否则气泡会被裁掉
+    if(!expanded && !settingsMode){
+      try{
+        const nl = await window.sprite.bubbleShow(true);
+        if(nl && nl.ox){ place(nl); bubUp = true; }
+      }catch(e){ window.sprite.dbg('bubble up err '+e); }
+    }
+    paintBubble();
+    window.sprite.dbg('bubble show: '+b.text);
+    requestAnimationFrame(()=>el.classList.add('show'));
+    clearTimeout(bubTimer);
+    bubTimer = setTimeout(hideBubble, (b.ttl||8000));
+  }
+  async function hideBubble(){
+    $('#bub').classList.remove('show');
+    window.sprite.dbg('bubble hide');
+    clearTimeout(bubTimer);
+    if(bubUp){
+      bubUp = false;
+      try{
+        const nl = await window.sprite.bubbleShow(false);
+        if(nl && nl.ox) place(nl);
+      }catch(e){}
+    }
+  }
+  let pollErrOnce = false;
+  async function pollBubble(){
+    try{
+      if(!SPRITE_BASE){
+        SPRITE_BASE = await window.sprite.base();
+        window.sprite.dbg('bubble base ' + SPRITE_BASE);
+      }
+      const r = await fetch(`${SPRITE_BASE}/api/sprite/bubble?after=${lastBubbleAt}`).then(x=>x.json());
+      if(r && r.bubble){ lastBubbleAt = r.bubble.at; showBubble(r.bubble); }
+    }catch(e){
+      if(!pollErrOnce){ pollErrOnce = true; window.sprite.dbg('poll err ' + (e && e.message ? e.message : e)); }
+    }
+  }
+
+  setInterval(pollBubble, 2000);
+  // 启动时自检一次任务表：能取到、能渲染，就不用等用户点开面板才发现坏掉
+  setTimeout(()=>{ refreshTasks().then(()=>{
+    try{ window.sprite.dbg('taskTable len '+taskTable().length+' rows '+(taskCache.data&&taskCache.data.tasks?taskCache.data.tasks.length:0)); }
+    catch(e){ window.sprite.dbg('taskTable err '+e.message); }
+  }); }, 1500);
+
+  function refresh(){
+    window.sprite.snapshot().then(s=>{ snap=s; }).catch(()=>{});
+  }
+  function startTimer(){
+    if(timer) clearInterval(timer);
+    timer = setInterval(refresh, Math.max(2, cfg.refreshSec||6)*1000);
+  }
+  function setExpanded(v){
+    if(expanded===v) return;
+    expanded=v;
+    if(v){ scrollOff = 0; wheelAcc = 0; }   // 每次展开都从第一屏开始
+    closeInfo();
+    document.body.classList.toggle('expanded',v);
+    Promise.resolve(window.sprite.toggle(v)).then(l=>{
+      if(l && typeof l==='object') place(l);
+    }).catch(()=>{});
+    if(v) refresh();
+  }
+
+  /* 滚轮 / 触控板滑动：屏幕放不下这么多菜单时，用它换「这一屏」显示哪几个。
+     能全放下就完全忽略，不会抢页面滚动。 */
+  window.addEventListener('wheel', (e)=>{
+    if(!expanded || settingsMode) return;
+    const { total, vis } = menuWindow();
+    if(total <= vis) return;
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? 100 : 1);
+    wheelAcc += e.deltaY * unit;
+    let moved = 0;
+    while(Math.abs(wheelAcc) >= 22){
+      const d = wheelAcc > 0 ? 1 : -1;
+      scrollOff += d;
+      wheelAcc -= d * 22;
+      moved++;
+    }
+    if(!moved) return;
+    scrollOff = Math.max(0, Math.min(scrollOff, total - vis));
+    closeInfo();
+    buildButtons();
+    flashMore();
+  }, { passive:false });
+
+  /* 拖动 = 交给系统原生拖动（Tauri start_dragging）。
+     自己搬窗口有个死结：窗口只有 128×172，鼠标一快就跑出窗口外，WebView 收不到移动事件，
+     窗口就"卡住"了——这就是你手里拖不动的原因。原生拖动是系统级会话，
+     鼠标去哪窗口跟到哪，也不受窗口大小影响，macOS / Windows 同一套。
+
+     点击和拖动怎么区分：按下时什么都不做，只有真的移动超过 6px 才起拖。
+     所以"点一下"永远走浏览器正常 click，菜单不会被拖动吃掉。 */
+  let downX=0, downY=0, press=null, suppressClick=false;
+  spriteEl.addEventListener('pointerdown',(e)=>{
+    if(e.button!==0) return;
+    downX=e.clientX; downY=e.clientY;
+    press={ id:e.pointerId, sx:e.screenX, sy:e.screenY, started:false };
+  });
+  window.addEventListener('mousemove',(e)=>{
+    if(!press) return;
+    if(e.buttons===0){ press=null; return; }          // 鼠标其实已经松开
+    if(press.started) return;
+    if(Math.hypot(e.screenX-press.sx, e.screenY-press.sy) < 6) return;
+    press.started=true;
+    suppressClick=true;
+    setTimeout(()=>{ suppressClick=false; }, 600);
+    try{ window.sprite.drag(); }catch(err){}       // 交给系统，之后不用再管
+  });
+  const endPress=()=>{ press=null; };
+  window.addEventListener('mouseup',endPress);
+  spriteEl.addEventListener('pointerup',endPress);
+  spriteEl.addEventListener('pointercancel',endPress);
+  // 原生拖动开始后 webview 可能收不到 mouseup：1.2s 没动静就清掉，避免下次按下被忽略
+  setInterval(()=>{ if(press && press.started) press=null; }, 1200);
+
+  // 图片被拖成 HTML5 拖拽会抢走鼠标事件，全部掐掉
+  document.addEventListener('dragstart',(e)=>e.preventDefault());
+
+  spriteEl.addEventListener('click',(e)=>{
+    if(suppressClick) return;
+    if(Math.hypot(e.clientX-downX, e.clientY-downY) > 6) return;
+    if(settingsMode){ closeSettings(false); return; }
+    if(!expanded) setExpanded(true);
+    else if(infoKind) closeInfo();
+    else setExpanded(false);
+  });
+
+  /* 悬停展开（配置里开才生效）：鼠标停在小人上 220ms 展开，离开窗口 500ms 收起 */
+  let hoverIn=null, hoverOut=null;
+  spriteEl.addEventListener('mouseenter',()=>{
+    if(!cfg.hoverExpand || expanded || settingsMode) return;
+    clearTimeout(hoverOut);
+    hoverIn = setTimeout(()=>{ if(!press && !expanded) setExpanded(true); }, 220);
+  });
+  spriteEl.addEventListener('mouseleave',()=>{ clearTimeout(hoverIn); });
+  document.body.addEventListener('mouseleave',()=>{
+    if(!cfg.hoverExpand || !expanded || infoKind || settingsMode) return;
+    hoverOut = setTimeout(()=>{ if(expanded && !infoKind) setExpanded(false); }, 500);
+  });
+  document.body.addEventListener('mouseenter',()=>{ clearTimeout(hoverOut); });
+
+  /* ---------- 启动：先拉配置，再建按钮 ---------- */
+  window.addEventListener('error', e=>window.sprite.dbg('ERR '+e.message+' @'+e.lineno));
+  window.addEventListener('unhandledrejection', e=>window.sprite.dbg('REJ '+(e.reason&&e.reason.message||e.reason)));
+  window.sprite.dbg('boot v3');
+  place({ox:64, oy:86, w:128, h:172, left:true, pts:[],
+         btnW:76, btnH:34, btnScale:1, labels:true, infoW:138, infoH:168,
+         spriteW:128, spriteH:172});
+  function applyLook(){
+    document.body.classList.toggle('idle', !!cfg.spriteIdle);
+    if(isCustomImg(cfg.spriteImage)){
+      Promise.resolve(window.sprite.avatar()).then(u=>{ if(u) applyAvatar(u); }).catch(()=>{});
+    } else {
+      applyAvatar(cfg.spriteImage || 'wukong.png');
+    }
+  }
+
+  Promise.resolve(window.sprite.getCfg()).then(c=>{
+    if(c && c.menus && c.menus.length) cfg = Object.assign({}, DEFAULT_CFG, c);
+  }).catch(()=>{}).then(()=>{
+    buildButtons();
+    applyLook();
+    startTimer();
+  });
+</script>
+</body>
+</html>

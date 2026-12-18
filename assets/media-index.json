@@ -1,0 +1,464 @@
+{
+ "version": "2026-12-13-13-09-06",
+ "generatedAt": "2026-12-13T13:09:06.214Z",
+ "note": "素材分片清单。安装包不必内置这些文件，可按需从素材源同步。",
+ "totalSize": 112436539,
+ "files": [
+  {
+   "path": "assets/baked/el_birds.mov",
+   "group": "assets",
+   "size": 3288024,
+   "sha256": "92efaf7f6a49b020f83ffd40f61ffa6616209458d8182bbe1d34013919efde09"
+  },
+  {
+   "path": "assets/baked/el_dog.mov",
+   "group": "assets",
+   "size": 3023940,
+   "sha256": "a126000232f6e5ae8ac653edda081ec6243bea1c9ec3bb7566bc747abefc16ec"
+  },
+  {
+   "path": "assets/baked/el_embers.mp4",
+   "group": "assets",
+   "size": 94740,
+   "sha256": "c45a4b0540a35fe5ad1cf3738b866cb4bf86e999d0a41ebffb37da8a7732b38b"
+  },
+  {
+   "path": "assets/baked/el_fireflies.mp4",
+   "group": "assets",
+   "size": 176328,
+   "sha256": "792b2fd125e0f7b8fb108d8043a9dfd7947ad43b00c1fe68ec9bd6fdac37dca6"
+  },
+  {
+   "path": "assets/baked/el_grass.mov",
+   "group": "assets",
+   "size": 15617738,
+   "sha256": "09a4e6cccae79215073422dc2a30e760bb9dff7af3ef1474ec1b57f472533ee0"
+  },
+  {
+   "path": "assets/baked/el_lightning.mp4",
+   "group": "assets",
+   "size": 269580,
+   "sha256": "7a1e953ec2ce9d9354b0a8f64faf79bbd21e376ec83666bc879ecfd3200993fc"
+  },
+  {
+   "path": "assets/baked/el_mist.mp4",
+   "group": "assets",
+   "size": 588177,
+   "sha256": "5c47cce4bf2b8e1ff440059299056634d831c8565f7bc2286a6481b544cf4d9a"
+  },
+  {
+   "path": "assets/baked/el_petals.mp4",
+   "group": "assets",
+   "size": 362478,
+   "sha256": "bba1890a55ec976a9f593349730be7c4c655629377644f4e48e3b222b8d9c4c8"
+  },
+  {
+   "path": "assets/baked/el_rainfall.mp4",
+   "group": "assets",
+   "size": 7667957,
+   "sha256": "c9ebe92ca39904ed309648f769838961997a62a970b186e0ecc34d917b577959"
+  },
+  {
+   "path": "assets/baked/el_ripples.mp4",
+   "group": "assets",
+   "size": 255680,
+   "sha256": "99bc820258aef1a5d9823de5c4b3d50508caf13b9cee9ba5b8669e8529fafe49"
+  },
+  {
+   "path": "assets/baked/el_rooster.mov",
+   "group": "assets",
+   "size": 3916282,
+   "sha256": "4524f4b36913d362f4a5667ab1692561d2980ac8b9b56e3cd27eca244eea74c2"
+  },
+  {
+   "path": "assets/baked/el_snowfall.mp4",
+   "group": "assets",
+   "size": 697797,
+   "sha256": "4bc2b7433985fe46f4dae30985f5d1f5f67e1da1c9331eae341b9f60287f8133"
+  },
+  {
+   "path": "assets/baked/el_stars.mp4",
+   "group": "assets",
+   "size": 49261,
+   "sha256": "e7dc6022f081f0cecc7779287984d57128985fa673d836cb8c927bd86efbf38f"
+  },
+  {
+   "path": "assets/baked/scene_aurora.mp4",
+   "group": "assets",
+   "size": 1154424,
+   "sha256": "3ea7b30d506ba136afd763741bcc75262d05bda87b30251640cd4e18bdd665bb"
+  },
+  {
+   "path": "assets/baked/scene_candle.mp4",
+   "group": "assets",
+   "size": 635426,
+   "sha256": "3154d057406a592bb7e7b5219528b7929d1d1b8c8d433138557a3984c90383f6"
+  },
+  {
+   "path": "assets/baked/scene_clouds.mp4",
+   "group": "assets",
+   "size": 644591,
+   "sha256": "3f7f166752bcdcbe5a666944359fbfbfbf4147322163ccea64af03935941ce37"
+  },
+  {
+   "path": "assets/baked/scene_dawn.mp4",
+   "group": "assets",
+   "size": 603371,
+   "sha256": "638742717c55eb105789ea2fa404ee810e0c6e8d3ae2343d1f9f0f2884f2f2ec"
+  },
+  {
+   "path": "assets/baked/scene_ember.mp4",
+   "group": "assets",
+   "size": 1521765,
+   "sha256": "2c9919de6d259b4100dc9379254f92b8a4ac2e7ac09f29f2c68910b132ffaead"
+  },
+  {
+   "path": "assets/baked/scene_firefly.mp4",
+   "group": "assets",
+   "size": 555904,
+   "sha256": "6a23462430c0f979b43c78a7c000992c5fe9c3e3ed4535c18e29de901e0d8408"
+  },
+  {
+   "path": "assets/baked/scene_forest.mp4",
+   "group": "assets",
+   "size": 621420,
+   "sha256": "f01c9fe177b9bff306a3d8ca5dab43d0da737139af9aac5b3ad56531ce174e1d"
+  },
+  {
+   "path": "assets/baked/scene_mist.mp4",
+   "group": "assets",
+   "size": 500321,
+   "sha256": "514b6aa66bdded862d2da265fae7a58d34ed7190c01c73d9d8fa17cc2dedc9d2"
+  },
+  {
+   "path": "assets/baked/scene_night.mp4",
+   "group": "assets",
+   "size": 523439,
+   "sha256": "8edf8b51783cf5620dd2933c6d998f315782e1c3e3f336a4d959082c52675ba4"
+  },
+  {
+   "path": "assets/baked/scene_ocean.mp4",
+   "group": "assets",
+   "size": 805408,
+   "sha256": "fd9e4823f256a083d26212ae31b57544e61134b19c61e4f20d3962bb015377f0"
+  },
+  {
+   "path": "assets/baked/scene_petals.mp4",
+   "group": "assets",
+   "size": 1070991,
+   "sha256": "9f8cd16bc5577b46a0f46a648d35730bc742784acbb2ad864019194bf4135dab"
+  },
+  {
+   "path": "assets/baked/scene_rain.mp4",
+   "group": "assets",
+   "size": 1862820,
+   "sha256": "6c0b83cd4c4f0df15193f1a4409032a0195e2b1a69db17a44c24414bf0861e3e"
+  },
+  {
+   "path": "assets/baked/scene_ripple.mp4",
+   "group": "assets",
+   "size": 643182,
+   "sha256": "c697f33d526372d8faa52c9c6bc1f1a99e48504135e558d7e4d11114ec495437"
+  },
+  {
+   "path": "assets/baked/scene_snow.mp4",
+   "group": "assets",
+   "size": 1294417,
+   "sha256": "266368df63b2d3212b586fe1ebd81d1ddede8e54375391d6b7abd6e390bdd3ff"
+  },
+  {
+   "path": "assets/baked/scene_storm.mp4",
+   "group": "assets",
+   "size": 560354,
+   "sha256": "d1bf1c7bcef6b26bba706095f7333aa833830f03bbe5d41017c1e4df0f203cc8"
+  },
+  {
+   "path": "assets/baked/scene_train.mp4",
+   "group": "assets",
+   "size": 2240813,
+   "sha256": "ca514c3d6a844958ddfc41907cf8fab3e5a2c44345fff7773310f47533958b57"
+  },
+  {
+   "path": "assets/baked/scene_village.mp4",
+   "group": "assets",
+   "size": 356507,
+   "sha256": "119c0a8fbec5acc02664232542ec5ecd10f43cd7b8d164954b31d4c51d35136b"
+  },
+  {
+   "path": "assets/baked/scene_waterfall.mp4",
+   "group": "assets",
+   "size": 2412659,
+   "sha256": "e57290e1518d6dd3bcce9afa304a35616b5a84f829ce3a49aaee774e19fe47c2"
+  },
+  {
+   "path": "assets/baked/snd_birds.wav",
+   "group": "assets",
+   "size": 529244,
+   "sha256": "a2b7820d2929edbe44ab858dbad5957c20795630e032372d57752518f65f504a"
+  },
+  {
+   "path": "assets/baked/snd_brown.wav",
+   "group": "assets",
+   "size": 264644,
+   "sha256": "94c5ee86bd3bc27d614f16c7095019c30708a7725c00894a2f1bc923dbfb2b7a"
+  },
+  {
+   "path": "assets/baked/snd_cicada.wav",
+   "group": "assets",
+   "size": 529244,
+   "sha256": "0f1d89ba2aa6cfb9df25432fd67debd1ca802a9fba906b90580e73e4cee11a11"
+  },
+  {
+   "path": "assets/baked/snd_crickets.wav",
+   "group": "assets",
+   "size": 441044,
+   "sha256": "76192292c6691a03077a2be3c83a5239ef7609a4cde0769d5f1bcf3316fd0242"
+  },
+  {
+   "path": "assets/baked/snd_dog.wav",
+   "group": "assets",
+   "size": 705644,
+   "sha256": "4622b3897944666ee95c493e1bb337f5fd8dc7895e63d5479bbe32614bb08834"
+  },
+  {
+   "path": "assets/baked/snd_fan.wav",
+   "group": "assets",
+   "size": 264644,
+   "sha256": "b55439bf587df6fbc38429e7cbd0e612529e09e20e3668137ce9e41b3426c934"
+  },
+  {
+   "path": "assets/baked/snd_fire.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "81a6e2cb9e6f5b370f00e3b67a8da79156ded933932aa2423cade099b25f8416"
+  },
+  {
+   "path": "assets/baked/snd_frogs.wav",
+   "group": "assets",
+   "size": 529244,
+   "sha256": "e1aa1f000ddd409836cff08d278e37179a678251e4527e1b7a2a005b23607814"
+  },
+  {
+   "path": "assets/baked/snd_hum.wav",
+   "group": "assets",
+   "size": 264644,
+   "sha256": "ab1e079618be781ec5d1a64d183143e9c8adf2e11232b511db4af6c1a4a57e7c"
+  },
+  {
+   "path": "assets/baked/snd_ocean.wav",
+   "group": "assets",
+   "size": 529244,
+   "sha256": "6ecca59b15450d3796748c22a28254e6419b02eaa2c9fc356055fa9a4d9d71c1"
+  },
+  {
+   "path": "assets/baked/snd_pink.wav",
+   "group": "assets",
+   "size": 264644,
+   "sha256": "7fda75f6dc0cc647a60a202ef1b4ce150e4b233fd89a5c4844d56f7e3a12b1cf"
+  },
+  {
+   "path": "assets/baked/snd_rain_heavy.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "7beb2310c5c4ba80612bd6eadafe5acc52b955f81f4953ea3029cfd46a3459f6"
+  },
+  {
+   "path": "assets/baked/snd_rain.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "26d5f65941a46252f9ebd8a274e796006046f199d466d8554e24dc90f1efc6e1"
+  },
+  {
+   "path": "assets/baked/snd_rooster.wav",
+   "group": "assets",
+   "size": 882044,
+   "sha256": "2725f5acc16e87ab1721adb0a5c5c5021e6b0c62957e87d5a8c77ffd5511dcc7"
+  },
+  {
+   "path": "assets/baked/snd_stream.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "75df03f57719044e1c65a5656831dc1990895d640370e5c9b1a6a5f817c7fbd4"
+  },
+  {
+   "path": "assets/baked/snd_thunder_crack.wav",
+   "group": "assets",
+   "size": 705644,
+   "sha256": "e8def6a4087aa986444b539ff450d3b66c466b793c96a358ee93562f1e7a8111"
+  },
+  {
+   "path": "assets/baked/snd_thunder.wav",
+   "group": "assets",
+   "size": 617444,
+   "sha256": "d341fd7391a31083b08180faaffcd31d197c015061a8b58a5d4e11d4aa4516be"
+  },
+  {
+   "path": "assets/baked/snd_train.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "04853dfa87042f25377a29cf93449499a644bbb41f4026ace7fddfaf0ff3e6b1"
+  },
+  {
+   "path": "assets/baked/snd_water_drip.wav",
+   "group": "assets",
+   "size": 441044,
+   "sha256": "ae454cb19d5e4759da783da091111d6248577edd43b06d8909521ac987a646a2"
+  },
+  {
+   "path": "assets/baked/snd_waterfall.wav",
+   "group": "assets",
+   "size": 352844,
+   "sha256": "a402dd54ce05a801af43d19bac6112067858b1d34a5add6e2dc409b0a40fc3d1"
+  },
+  {
+   "path": "assets/baked/snd_white.wav",
+   "group": "assets",
+   "size": 264644,
+   "sha256": "c4ea7cce4e61d8c8dee4dea0962f270a7f9513214850cbff920badb9eb630abb"
+  },
+  {
+   "path": "assets/baked/snd_wind_gust.wav",
+   "group": "assets",
+   "size": 441044,
+   "sha256": "e5f49ab350176e2de0991b8612564edf29c8f672bf5db8386225e0641111cc8b"
+  },
+  {
+   "path": "assets/baked/snd_wind.wav",
+   "group": "assets",
+   "size": 441044,
+   "sha256": "d265228cc4b50e6adb75d1c96673a0fa26cf6e11a08b2ee5e53fc0b4c79d4228"
+  },
+  {
+   "path": "images/1970年代的16毫米胶片放映机特写_机身是墨绿色铸铁外壳__2026-12-07T01-58-44.png",
+   "group": "images",
+   "size": 2387415,
+   "sha256": "60e9b93ac0805b2f25d19e66207baecf1ef92cbb28457cf3ba73ad7571fa7f75"
+  },
+  {
+   "path": "images/1974年陕西关中农村_黄土坡上几个农民在打井_其中一人手里_2026-12-06T16-26-49.png",
+   "group": "images",
+   "size": 2763669,
+   "sha256": "b50581b261b0093058ab146929c4c9d51bd2f2e50b821dfaecb0368a34338e56"
+  },
+  {
+   "path": "images/1980年代中国北方农村打谷场上的露天电影场景_傍晚天色将暗_2026-12-07T01-58-19.png",
+   "group": "images",
+   "size": 2587106,
+   "sha256": "28cab25db63fef474f07c2044c1df93ef2f80570d5be0fc09b9b3b7473d681cf"
+  },
+  {
+   "path": "images/2026-12-13_老城砖铭文.png",
+   "group": "images",
+   "size": 2068745,
+   "sha256": "7b503982fbbfc782ac4d633a2de43eef0e332256aa78beb7ab82f9c57da40124"
+  },
+  {
+   "path": "images/c_1970年代的16毫米胶片放映机特写_机身是墨绿色铸铁外壳__2026-12-07T01-58-44.jpg",
+   "group": "images",
+   "size": 2205159,
+   "sha256": "2491dcc95c2292b9a5e14d161ac7bd5c8b5a87f88b67c6d069628c57a898c5e2"
+  },
+  {
+   "path": "images/c_1974年陕西关中农村_黄土坡上几个农民在打井_其中一人手里_2026-12-06T16-26-49.jpg",
+   "group": "images",
+   "size": 2504985,
+   "sha256": "6fd9a8d02bc5be0b6a216058f5be6ab41084f706bb19c077865ba9d5cfbb3fb1"
+  },
+  {
+   "path": "images/c_1980年代中国北方农村打谷场上的露天电影场景_傍晚天色将暗_2026-12-07T01-58-19.jpg",
+   "group": "images",
+   "size": 2348484,
+   "sha256": "ceb6c77b54a7261b1c01bd40de2951198083e37dc33b4352328655f04f1ffe84"
+  },
+  {
+   "path": "images/c_写实纪实摄影风格_1960年代中国北方县城一间老照相馆的内景_2026-12-09T00-34-25.jpg",
+   "group": "images",
+   "size": 2261173,
+   "sha256": "38f16d469259d7f77dba9b0cb5dc012fe3772e7d1511bb0cc8d4992ffe97571b"
+  },
+  {
+   "path": "images/c_写实纪实摄影风格_1960年代中国小城照相馆暗房的微距特写__2026-12-09T00-34-39.jpg",
+   "group": "images",
+   "size": 1816233,
+   "sha256": "3d2edaae887896473d9e81f5b27857d92318c383a1a9e3d9989bdbc395c6d38b"
+  },
+  {
+   "path": "images/c_秦始皇兵马俑一号坑全景_成排的陶俑整齐列队_深色泥土与陶土色_2026-12-06T16-27-03.jpg",
+   "group": "images",
+   "size": 2346826,
+   "sha256": "87e83f53e0d4adf6b4f9e1a2c1feba97b2c69d3153cbb13f34ce59f22f88dda9"
+  },
+  {
+   "path": "images/c_纪实摄影风格_1930年代中国北方城市冬日清晨的结冰湖面_零_2026-12-07T01-40-57.jpg",
+   "group": "images",
+   "size": 2218000,
+   "sha256": "1c96495f6836fef80593361e56cf7ccf98ae868683bab08bff5d8d3e8d4dbbdf"
+  },
+  {
+   "path": "images/c_纪实摄影风格_1985年中国北方县城邮电局二楼电报房内景_夜_2026-12-08T01-40-43.jpg",
+   "group": "images",
+   "size": 2026895,
+   "sha256": "3079907ca72afda9b4e9827d8d225c21c544019dfce221328de7e29c89e09891"
+  },
+  {
+   "path": "images/c_纪实摄影风格_微距特写_一只布满老茧的手按在黑色老式电报电键_2026-12-08T01-40-58.jpg",
+   "group": "images",
+   "size": 2076340,
+   "sha256": "bd65e17fc00c1fa22885a4a8854238973b91300c20e9899361e4fef32a8163b3"
+  },
+  {
+   "path": "images/c_纪实摄影风格_老式地下冰窖内部全景_昏暗的土窑里_几十块一米_2026-12-07T01-41-11.jpg",
+   "group": "images",
+   "size": 2399517,
+   "sha256": "c3bfc3c2d1771872dcba1968d65530626f6b35186447eb4ca816853fc50e80f7"
+  },
+  {
+   "path": "images/verify-1209-page.png",
+   "group": "images",
+   "size": 31163,
+   "sha256": "7a7872ff405a72f1715e8c541ce7f7b689639f7c4d91504227769238f66c0463"
+  },
+  {
+   "path": "images/写实纪实摄影风格_1960年代中国北方县城一间老照相馆的内景_2026-12-09T00-34-25.png",
+   "group": "images",
+   "size": 2462577,
+   "sha256": "9f89592e731e4056a62c1c50349bdc80da4967accb8636c968aca2d061d36b3c"
+  },
+  {
+   "path": "images/写实纪实摄影风格_1960年代中国小城照相馆暗房的微距特写__2026-12-09T00-34-39.png",
+   "group": "images",
+   "size": 1823242,
+   "sha256": "88c9478e50c47eb12c816e817954625831344987c3bcd34ce95f993229693e43"
+  },
+  {
+   "path": "images/秦始皇兵马俑一号坑全景_成排的陶俑整齐列队_深色泥土与陶土色_2026-12-06T16-27-03.png",
+   "group": "images",
+   "size": 2503490,
+   "sha256": "f2034e4e8ef24c16cf0607e0bb93fe4eb35519ca9241f4cf0fa4ba64e105c40b"
+  },
+  {
+   "path": "images/纪实摄影风格_1930年代中国北方城市冬日清晨的结冰湖面_零_2026-12-07T01-40-57.png",
+   "group": "images",
+   "size": 2402822,
+   "sha256": "eac5f6e17aa5cb42442fe8c7f593c13999320d23ed7fad8d9e7715c8ece140a4"
+  },
+  {
+   "path": "images/纪实摄影风格_1985年中国北方县城邮电局二楼电报房内景_夜_2026-12-08T01-40-43.png",
+   "group": "images",
+   "size": 2122735,
+   "sha256": "4e881a31771361b0a2b372338d450bedbf34884fe584c8349f37825d3d5aed90"
+  },
+  {
+   "path": "images/纪实摄影风格_微距特写_一只布满老茧的手按在黑色老式电报电键_2026-12-08T01-40-58.png",
+   "group": "images",
+   "size": 2193178,
+   "sha256": "18afab911d8e7815e5c2949c60bc8ec8cf59cabbfca11bd8c697e859e233fdc3"
+  },
+  {
+   "path": "images/纪实摄影风格_老式地下冰窖内部全景_昏暗的土窑里_几十块一米_2026-12-07T01-41-11.png",
+   "group": "images",
+   "size": 2638779,
+   "sha256": "d4fe73a0d2d0c198ea387d703440eefb61e2bb74569d22d5a07c9a94cbb02f10"
+  }
+ ]
+}

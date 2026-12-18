@@ -1,0 +1,20 @@
+{
+ "version": "2026-12-13",
+ "note": "素材整包清单。file 为相对路径时，从素材源根地址取；也可直接填完整 URL。",
+ "packs": [
+  {
+   "name": "assets",
+   "file": "assets-baked.tar.gz",
+   "group": "assets",
+   "bytes": 55444081,
+   "sha256": "661206222681128526a538997a23ec81daa2de8cd71710ae107d39db5b8e8e3e"
+  },
+  {
+   "name": "images",
+   "file": "images.tar.gz",
+   "group": "images",
+   "bytes": 48163404,
+   "sha256": "4c2a1aef0e94e06f890570c111cc1c1c45fbb7bc1243817fd926a2df87b513af"
+  }
+ ]
+}

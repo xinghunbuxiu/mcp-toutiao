@@ -1,0 +1,178 @@
+{
+  "version": 2,
+  "updated": "2026-12-13",
+  "note": "素材库唯一真源。加素材只改这个文件：声音丢 wav/mp3 到 ~/.toutiao-ops/sounds/ 再把 kind 改成 file 即可；画面元素目前是程序化绘制（compose.swift 里的 el* 函数）。",
+  "scenes": [
+    { "id": "aurora", "name": "极光深海", "mood": "冷", "desc": "深蓝极光帘幕，最百搭的纯色底" },
+    { "id": "rain", "name": "雨夜窗", "mood": "静", "desc": "玻璃上的雨痕与窗外微光" },
+    { "id": "storm", "name": "雷雨云", "mood": "沉", "desc": "翻涌乌云压顶，适合配闪电元素" },
+    { "id": "ocean", "name": "夜海月光", "mood": "缓", "desc": "海面月光带，慢涌" },
+    { "id": "forest", "name": "林间光", "mood": "暖", "desc": "斜射光柱与浮尘" },
+    { "id": "ember", "name": "篝火暖光", "mood": "暖", "desc": "炉火跳动的橙红" },
+    { "id": "night", "name": "星夜", "mood": "冷", "desc": "星空与银河底" },
+    { "id": "mist", "name": "晨雾", "mood": "柔", "desc": "灰蓝雾层缓慢漂移" },
+    { "id": "snow", "name": "落雪", "mood": "冷", "desc": "冷蓝夜空，适合配落雪元素" },
+    { "id": "dawn", "name": "晨光余晖", "mood": "暖", "desc": "地平线暖光带" },
+    { "id": "candle", "name": "烛光", "mood": "暖", "desc": "暗处一支烛" },
+    { "id": "ripple", "name": "水面涟漪", "mood": "静", "desc": "暗水面同心圆" },
+    { "id": "clouds", "name": "云海", "mood": "阔", "desc": "层云流动的天光" },
+    { "id": "firefly", "name": "夏夜草坡", "mood": "暖", "desc": "草坡夜色，适合配萤火" },
+    { "id": "petals", "name": "落花风", "mood": "柔", "desc": "暖调空景，适合配花瓣" },
+    { "id": "train", "name": "火车窗外", "mood": "行", "desc": "车窗框、掠过的电线杆与灯火" },
+    { "id": "waterfall", "name": "瀑布崖壁", "mood": "壮", "desc": "两侧岩壁与中间水帘" },
+    { "id": "village", "name": "乡村院落", "mood": "暖", "desc": "远山、屋脊、篱笆、月光，配鸡犬元素用" }
+  ],
+  "elements": [
+    { "id": "lightning", "name": "闪电", "kind": "proc", "default": 1.0, "tags": ["雷雨", "戏剧"] },
+    { "id": "rainfall", "name": "雨丝", "kind": "proc", "default": 0.7, "tags": ["雨"] },
+    { "id": "snowfall", "name": "落雪", "kind": "proc", "default": 0.8, "tags": ["雪"] },
+    { "id": "petals", "name": "花瓣", "kind": "proc", "default": 0.6, "tags": ["风"] },
+    { "id": "fireflies", "name": "萤火", "kind": "proc", "default": 0.6, "tags": ["夏夜"] },
+    { "id": "embers", "name": "火星", "kind": "proc", "default": 0.6, "tags": ["火"] },
+    { "id": "mist", "name": "雾气", "kind": "proc", "default": 0.5, "tags": ["晨"] },
+    { "id": "ripples", "name": "水纹", "kind": "proc", "default": 0.5, "tags": ["水"] },
+    { "id": "stars", "name": "星点", "kind": "proc", "default": 0.5, "tags": ["夜"] },
+    { "id": "birds", "name": "飞鸟", "kind": "proc", "default": 0.6, "tags": ["鸟", "晨"] },
+    { "id": "rooster", "name": "公鸡", "kind": "proc", "default": 0.8, "tags": ["乡村", "晨"] },
+    { "id": "dog", "name": "狗", "kind": "proc", "default": 0.5, "tags": ["乡村"] },
+    { "id": "grass", "name": "草丛", "kind": "proc", "default": 0.5, "tags": ["虫", "前景"] }
+  ],
+  "stems": [
+    { "id": "white", "name": "纯白噪音", "kind": "proc", "class": "noise", "default": 0.7, "loop": 6 },
+    { "id": "pink", "name": "粉红噪音", "kind": "proc", "class": "noise", "default": 0.8, "loop": 6 },
+    { "id": "brown", "name": "棕噪音", "kind": "proc", "class": "noise", "default": 0.8, "loop": 6 },
+    { "id": "rain", "name": "雨声", "kind": "proc", "class": "bed", "default": 0.85, "loop": 8 },
+    { "id": "rain_heavy", "name": "大雨", "kind": "proc", "class": "bed", "default": 0.8, "loop": 8 },
+    { "id": "stream", "name": "溪流", "kind": "proc", "class": "bed", "default": 0.8, "loop": 8 },
+    { "id": "waterfall", "name": "瀑布", "kind": "proc", "class": "bed", "default": 0.9, "loop": 8 },
+    { "id": "ocean", "name": "海浪", "kind": "proc", "class": "bed", "default": 0.85, "loop": 12 },
+    { "id": "wind", "name": "风声", "kind": "proc", "class": "bed", "default": 0.5, "loop": 10 },
+    { "id": "wind_gust", "name": "阵风", "kind": "proc", "class": "bed", "default": 0.4, "loop": 10 },
+    { "id": "fire", "name": "篝火", "kind": "proc", "class": "bed", "default": 0.7, "loop": 8 },
+    { "id": "fan", "name": "风扇", "kind": "proc", "class": "bed", "default": 0.6, "loop": 6 },
+    { "id": "hum", "name": "空调嗡鸣", "kind": "proc", "class": "bed", "default": 0.5, "loop": 6 },
+    { "id": "train", "name": "火车行进", "kind": "proc", "class": "bed", "default": 0.8, "loop": 8 },
+    { "id": "thunder", "name": "雷声（远）", "kind": "proc", "class": "event", "default": 0.55, "loop": 14 },
+    { "id": "thunder_crack", "name": "炸雷", "kind": "proc", "class": "event", "default": 0.45, "loop": 16 },
+    { "id": "birds", "name": "鸟鸣", "kind": "proc", "class": "creature", "default": 0.6, "loop": 12 },
+    { "id": "crickets", "name": "蛐蛐", "kind": "proc", "class": "creature", "default": 0.5, "loop": 10 },
+    { "id": "cicada", "name": "蝉鸣", "kind": "proc", "class": "creature", "default": 0.35, "loop": 12 },
+    { "id": "frogs", "name": "蛙鸣", "kind": "proc", "class": "creature", "default": 0.4, "loop": 12 },
+    { "id": "dog", "name": "远处狗叫", "kind": "proc", "class": "creature", "default": 0.3, "loop": 16 },
+    { "id": "rooster", "name": "鸡鸣", "kind": "proc", "class": "creature", "default": 0.35, "loop": 20 },
+    { "id": "water_drip", "name": "水滴", "kind": "proc", "class": "event", "default": 0.3, "loop": 10 },
+    { "id": "rain_real", "name": "真实雨声", "kind": "file", "class": "bed", "default": 0.85, "loop": 30, "src": "rain_real.wav" },
+    { "id": "birds_real", "name": "真实鸟鸣", "kind": "file", "class": "creature", "default": 0.6, "loop": 30, "src": "birds_real.wav" },
+    { "id": "rooster_real", "name": "真实鸡鸣", "kind": "file", "class": "creature", "default": 0.35, "loop": 20, "src": "rooster_real.wav" },
+    { "id": "dog_real", "name": "真实狗叫", "kind": "file", "class": "creature", "default": 0.3, "loop": 20, "src": "dog_real.wav" }
+  ],
+  "recipes": [
+    {
+      "id": "thunder-night", "name": "雷雨夜",
+      "scene": "storm",
+      "elements": [{ "id": "lightning", "level": 1.0 }, { "id": "rainfall", "level": 0.8 }, { "id": "mist", "level": 0.3 }],
+      "stems": [{ "id": "rain", "level": 1.0 }, { "id": "thunder", "level": 0.6 }, { "id": "wind", "level": 0.25 }]
+    },
+    {
+      "id": "rain-window", "name": "雨夜窗",
+      "scene": "rain",
+      "elements": [{ "id": "rainfall", "level": 0.9 }],
+      "stems": [{ "id": "rain", "level": 1.0 }, { "id": "thunder", "level": 0.22 }]
+    },
+    {
+      "id": "summer-bugs", "name": "夏夜虫鸣",
+      "scene": "firefly",
+      "elements": [{ "id": "fireflies", "level": 0.6 }, { "id": "grass", "level": 0.5 }, { "id": "stars", "level": 0.4 }],
+      "stems": [{ "id": "crickets", "level": 0.9 }, { "id": "cicada", "level": 0.25 }, { "id": "wind", "level": 0.15 }]
+    },
+    {
+      "id": "village-dawn", "name": "乡村清晨",
+      "scene": "village",
+      "elements": [{ "id": "rooster", "level": 0.85 }, { "id": "dog", "level": 0.5 }, { "id": "birds", "level": 0.7 }, { "id": "mist", "level": 0.45 }],
+      "stems": [{ "id": "birds", "level": 0.85 }, { "id": "rooster", "level": 0.4 }, { "id": "dog", "level": 0.22 }, { "id": "wind", "level": 0.3 }]
+    },
+    {
+      "id": "village-night", "name": "乡村夜",
+      "scene": "village",
+      "elements": [{ "id": "dog", "level": 0.55 }, { "id": "stars", "level": 0.6 }, { "id": "grass", "level": 0.4 }],
+      "stems": [{ "id": "crickets", "level": 0.8 }, { "id": "frogs", "level": 0.4 }, { "id": "dog", "level": 0.3 }, { "id": "wind", "level": 0.2 }]
+    },
+    {
+      "id": "waterfall-deep", "name": "瀑布深潭",
+      "scene": "waterfall",
+      "elements": [{ "id": "mist", "level": 0.6 }, { "id": "ripples", "level": 0.35 }],
+      "stems": [{ "id": "waterfall", "level": 1.0 }, { "id": "birds", "level": 0.18 }]
+    },
+    {
+      "id": "stream-forest", "name": "溪边林间",
+      "scene": "forest",
+      "elements": [{ "id": "birds", "level": 0.6 }, { "id": "mist", "level": 0.3 }],
+      "stems": [{ "id": "stream", "level": 0.9 }, { "id": "birds", "level": 0.45 }, { "id": "wind", "level": 0.2 }]
+    },
+    {
+      "id": "campfire", "name": "篝火夜谈",
+      "scene": "ember",
+      "elements": [{ "id": "embers", "level": 0.6 }, { "id": "stars", "level": 0.35 }],
+      "stems": [{ "id": "fire", "level": 1.0 }, { "id": "crickets", "level": 0.35 }, { "id": "wind", "level": 0.18 }]
+    },
+    {
+      "id": "ocean-moon", "name": "月夜海浪",
+      "scene": "ocean",
+      "elements": [{ "id": "mist", "level": 0.3 }, { "id": "stars", "level": 0.4 }],
+      "stems": [{ "id": "ocean", "level": 1.0 }, { "id": "wind", "level": 0.3 }]
+    },
+    {
+      "id": "train-night", "name": "火车夜行",
+      "scene": "train",
+      "elements": [],
+      "stems": [{ "id": "train", "level": 1.0 }, { "id": "rain", "level": 0.22 }]
+    },
+    {
+      "id": "snow-night", "name": "雪夜",
+      "scene": "snow",
+      "elements": [{ "id": "snowfall", "level": 0.9 }],
+      "stems": [{ "id": "wind", "level": 0.9 }, { "id": "white", "level": 0.12 }]
+    },
+    {
+      "id": "pure-pink", "name": "纯粉噪助眠",
+      "scene": "aurora",
+      "elements": [],
+      "stems": [{ "id": "pink", "level": 1.0 }]
+    },
+    {
+      "id": "deep-brown", "name": "深眠棕噪",
+      "scene": "night",
+      "elements": [{ "id": "stars", "level": 0.6 }],
+      "stems": [{ "id": "brown", "level": 1.0 }]
+    },
+    {
+      "id": "candle-hum", "name": "烛光冥想",
+      "scene": "candle",
+      "elements": [],
+      "stems": [{ "id": "hum", "level": 0.6 }, { "id": "fire", "level": 0.3 }]
+    },
+    {
+      "id": "mist-birds", "name": "晨雾鸟鸣",
+      "scene": "mist",
+      "elements": [{ "id": "birds", "level": 0.5 }, { "id": "mist", "level": 0.5 }],
+      "stems": [{ "id": "birds", "level": 0.8 }, { "id": "wind", "level": 0.35 }, { "id": "stream", "level": 0.25 }]
+    }
+  ],
+  "legacy": {
+    "thunder": { "scene": "storm", "mix": [{ "id": "rain", "level": 1.0 }, { "id": "thunder", "level": 0.6 }] },
+    "waterfall": { "scene": "waterfall", "mix": [{ "id": "waterfall", "level": 1.0 }] },
+    "train": { "scene": "train", "mix": [{ "id": "train", "level": 1.0 }] },
+    "birds": { "scene": "dawn", "mix": [{ "id": "birds", "level": 0.8 }, { "id": "wind", "level": 0.3 }] },
+    "hum": { "scene": "candle", "mix": [{ "id": "hum", "level": 0.7 }] },
+    "crickets": { "scene": "night", "mix": [{ "id": "crickets", "level": 0.8 }] },
+    "fire": { "scene": "ember", "mix": [{ "id": "fire", "level": 0.9 }] },
+    "ocean": { "scene": "ocean", "mix": [{ "id": "ocean", "level": 0.9 }] },
+    "stream": { "scene": "forest", "mix": [{ "id": "stream", "level": 0.9 }] },
+    "wind": { "scene": "mist", "mix": [{ "id": "wind", "level": 0.7 }] },
+    "rain": { "scene": "rain", "mix": [{ "id": "rain", "level": 1.0 }] },
+    "white": { "scene": "aurora", "mix": [{ "id": "white", "level": 0.8 }] },
+    "pink": { "scene": "dawn", "mix": [{ "id": "pink", "level": 0.85 }] },
+    "brown": { "scene": "night", "mix": [{ "id": "brown", "level": 0.85 }] },
+    "fan": { "scene": "aurora", "mix": [{ "id": "fan", "level": 0.7 }] }
+  }
+}

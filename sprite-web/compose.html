@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* 与浮动菜单/工作台同一套石墨底＋品牌红（原来是绿色，整机四个窗四个色） */
+  :root{
+    --panel1:#1c1f27; --panel2:#14161c;
+    --line:#2b3038; --line2:#23272f; --field:#0f1116;
+    --txt:#e9ecf1; --muted:#939baa; --faint:#6d7583;
+    --accent:#ff6b4a; --accent2:#d1452a;
+  }
+  html,body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;overflow:hidden;
+    user-select:none;background:transparent;width:100%;height:100%;color:var(--txt);
+    -webkit-font-smoothing:antialiased}
+  .card{width:100%;height:100%;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,var(--panel1),var(--panel2));
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 24px 64px rgba(0,0,0,.58),0 2px 10px rgba(0,0,0,.42);
+    overflow:hidden;-webkit-app-region:no-drag}
+  .hd{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--line2);
+    -webkit-app-region:drag;cursor:default}
+  .hd b{flex:1;font-size:12.5px;font-weight:600}
+  .hd .ic{display:grid;place-items:center;color:var(--accent)}
+  .hd .x{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
+    color:var(--faint);cursor:pointer;-webkit-app-region:no-drag;transition:.15s}
+  .hd .x:hover{background:#242833;color:var(--txt)}
+  .hd svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hd .ic svg{width:15px;height:15px}
+  .hd .x svg{width:13px;height:13px}
+
+  .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px;flex:1;overflow-y:auto;
+    scrollbar-width:thin;scrollbar-color:#333945 transparent}
+  .bd::-webkit-scrollbar{width:6px}
+  .bd::-webkit-scrollbar-thumb{background:#333945;border-radius:3px}
+  .fld label{display:block;font-size:10px;color:var(--faint);margin-bottom:4px}
+  .fld input,.fld textarea,.fld select{width:100%;padding:7px 9px;border-radius:8px;border:1px solid #282d36;
+    background:var(--field);color:var(--txt);font-size:12px;outline:none;font-family:inherit}
+  .fld input::placeholder,.fld textarea::placeholder{color:#525a67}
+  .fld input:focus,.fld textarea:focus,.fld select:focus{border-color:var(--accent);
+    box-shadow:0 0 0 3px #ff6b4a1f}
+  .fld textarea{resize:none;line-height:1.55}
+  .imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;max-height:104px;overflow-y:auto;
+    padding:2px}
+  .im{position:relative;border:2px solid #282d36;border-radius:6px;overflow:hidden;cursor:pointer;aspect-ratio:3/4;
+    transition:border-color .14s}
+  .im:hover{border-color:#3a4150}
+  .im:has(input:checked){border-color:var(--accent)}
+  .im input{position:absolute;top:3px;left:3px;z-index:2;accent-color:var(--accent)}
+  .im img{width:100%;height:100%;object-fit:cover;display:block}
+  .row{display:flex;gap:8px}.row>.fld{flex:1;min-width:0}
+  .tp{display:flex;gap:6px}
+  .tp input{flex:1;min-width:0}
+  .tp button{white-space:nowrap;padding:0 10px;border-radius:8px;border:1px solid #3a4150;
+    background:#1e222a;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;transition:.14s}
+  .tp button:hover{background:#262b34;border-color:var(--accent);color:var(--accent)}
+  .tp button:disabled{opacity:.55;cursor:default}
+  .hint{font-size:10px;color:var(--faint);line-height:1.55}
+  .msg{font-size:11px;color:#f0a92f;min-height:14px;line-height:1.4}
+  .msg.ok{color:#3ecf8e}
+  /* 操作栏固定在窗口底部，不随内容滚动被挤出可视区 */
+  .acts{display:flex;gap:8px;padding:9px 12px 12px;border-top:1px solid var(--line2);flex:none}
+  .acts button{padding:9px;border-radius:9px;font-size:12px;cursor:pointer;border:1px solid #282d36;
+    background:#1e222a;color:var(--muted);transition:.14s}
+  .acts button:hover{background:#262b34;border-color:#3a4150;color:var(--txt)}
+  .acts .go{flex:1;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-color:#ff6b4a88;color:#fff;font-weight:600}
+  .acts .go:hover{filter:brightness(1.07);color:#fff}
+  .acts .go:disabled{opacity:.5;cursor:default;filter:none}
+  .prev{display:none;flex-direction:column;gap:7px;padding:9px;border:1px solid var(--line2);
+    border-radius:9px;background:var(--field)}
+  .prev.on{display:flex}
+  .prev video{width:100%;border-radius:7px;background:#000;max-height:190px}
+  .prev .save{padding:7px;border-radius:8px;border:1px solid #ff6b4a88;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    font-size:11px;cursor:pointer;font-weight:600}
+  .prev .save:hover{filter:brightness(1.07)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="hd">
+    <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M7.6 5v14M16.4 5v14M3 12h4.6M16.4 12H21"/></svg></span>
+    <b>做一条配乐视频</b>
+    <span class="x" id="close" title="关闭"><svg viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg></span>
+  </div>
+  <div class="bd">
+    <div class="fld"><label>想说什么（一句话，可不填——不填就按画面自动定题）</label>
+      <div class="tp"><input id="topic" maxlength="30" placeholder="例如：冬天的热汤面 / 老家的村口">
+        <button id="gen" title="自动写标题和字幕">✨ 自动配文</button></div>
+    </div>
+    <div class="fld"><label>视频标题</label><input id="title" maxlength="30" placeholder="自动生成后可改"></div>
+    <div class="fld"><label>画面（可多选，按顺序轮播）</label><div class="imgs" id="imgs"><div class="hint">读取素材中…</div></div></div>
+    <div class="row">
+      <div class="fld"><label>配音</label><select id="voice"><option value="Tingting">婷婷 · 女声</option></select></div>
+      <div class="fld"><label>配乐</label><select id="music"><option value="__auto__" selected>♪ 系统自动配乐</option><option value="">无配乐</option></select></div>
+    </div>
+    <div class="row">
+      <div class="fld"><label>配乐风格</label><select id="mood">
+        <option value="folk">乡土/山歌</option><option value="calm">舒缓</option>
+      </select></div>
+      <div class="fld"><label>时长</label><select id="dur">
+        <option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="60">60 秒</option>
+      </select></div>
+    </div>
+    <label style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:6px"><input type="checkbox" id="narrate" checked style="width:auto;accent-color:var(--accent)"> 朗读字幕配音（系统中文语音，不花积分）</label>
+    <div class="fld"><label>字幕（自动生成，也可直接改；每行一句）</label>
+      <textarea id="lines" rows="4" placeholder="打开就会自动写好，不满意点上面「自动配文」换一篇"></textarea></div>
+    <div class="hint">本地合成，不花积分。系统自动朗读配音＋自动创作配乐，不用你找素材；想用自己的音乐放 mp3 到 ~/.toutiao-ops/music/ 后重开此窗。</div>
+    <div class="msg" id="msg"></div>
+    <div class="prev" id="prev">
+      <video id="video" controls playsinline></video>
+      <button class="save" id="save">满意，存草稿待审</button>
+    </div>
+  </div>
+  <div class="acts">
+    <button id="cancel">取消</button>
+    <button class="go" id="go">开始合成</button>
+  </div>
+</div>
+<script>
+const I=(a,b)=>window.__TAURI_INTERNALS__.invoke(a,b);
+const $=id=>document.getElementById(id);
+const API='http://127.0.0.1:18765';
+let LAST=null, ASSETS=null;
+const hide=()=>I('hide_compose');
+$('close').onclick=hide;
+$('cancel').onclick=hide;
+function setMsg(t,ok){const m=$('msg');m.textContent=t;m.className='msg'+(ok?' ok':'');}
+
+async function loadAssets(){
+  try{
+    const r=await fetch(API+'/api/video/assets').then(x=>x.json());
+    if(!r.ok)throw new Error(r.error||'素材读取失败');
+    ASSETS=r;
+    const imgs=r.images||[];
+    $('imgs').innerHTML=imgs.length?imgs.map((x,i)=>`<label class="im" title="${esc(x.name)}">
+      <input type="checkbox" value="${esc(x.path)}" ${i===0?'checked':''}>
+      <img src="${API}/api/video/image?name=${encodeURIComponent(x.name)}"></label>`).join(''):'<div class="hint">没有可用画面</div>';
+    $('music').innerHTML='<option value="__auto__" selected>♪ 系统自动配乐</option><option value="">无配乐</option>'+(r.music||[]).map(x=>`<option value="${esc(x.path)}">${esc(x.name)}</option>`).join('');
+    // 音色由系统列出，用户不用自己装
+    try{
+      const vr=await fetch(API+'/api/video/voices').then(x=>x.json());
+      const vs=(vr.voices||[]).length?vr.voices:[{id:'Tingting',name:'婷婷 · 女声'}];
+      $('voice').innerHTML=vs.map(v=>`<option value="${esc(v.id)}"${v.id==='Tingting'?' selected':''}>${esc(v.name)}</option>`).join('');
+    }catch(e){}
+  }catch(e){setMsg('素材读取失败：'+(e.message||e));}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// 自动配文：给主题（或按已选画面定题）→ 生成标题 + 整段字幕，直接填进框里
+let GEN_SEED=0;
+async function autoScript(silent){
+  const topic=$('topic').value.trim();
+  const first=[...document.querySelectorAll('#imgs input:checked')].map(x=>x.value)[0]||'';
+  const image=first?first.split('/').pop():'';
+  GEN_SEED=(GEN_SEED||Date.now())+17;   // 再点一次就是「换一篇」
+  const btn=$('gen'); btn.disabled=true;
+  if(!silent) setMsg('正在配文…');
+  try{
+    const r=await fetch(API+'/api/video/script',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({topic,image,seed:GEN_SEED,lines:4})}).then(x=>x.json());
+    if(!r.ok) throw new Error(r.error||'配文失败');
+    $('title').value=r.title||'';
+    $('lines').value=(r.lines||[]).join('\n');
+    setMsg('已生成：'+(r.topic?`「${r.topic}」`:r.cat)+' · 不满意再点一次换一篇',true);
+  }catch(e){ if(!silent) setMsg('配文失败：'+(e.message||e)); }
+  btn.disabled=false;
+}
+$('gen').onclick=()=>autoScript(false);
+
+$('go').onclick=async()=>{
+  const title=$('title').value.trim();
+  let lines=$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const images=[...document.querySelectorAll('#imgs input:checked')].map(x=>x.value);
+  const musicSel=$('music').value||'';
+  const music=musicSel==='__auto__'?'':musicSel;   // 自动配乐交给系统创作
+  const narrate=$('narrate').checked;
+  const voice=$('voice').value||'Tingting';
+  const mood=$('mood').value||'folk';
+  const duration=Number($('dur').value)||30;
+  if(!images.length){setMsg('至少选一张画面');return;}
+  if(!lines.length){ await autoScript(true); lines=$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean); }
+  if(!lines.length){setMsg('字幕没能自动生成，请手动写一句');return;}
+  const btn=$('go');btn.disabled=true;
+  setMsg('正在合成 '+duration+' 秒视频（含配音＋配乐），约 20-40 秒…');
+  try{
+    const r=await I('compose_video',{images:images.join(','),lines:lines.join('|'),title,music,duration,narrate,voice,mood});
+    if(r&&r.ok){
+      LAST=r;
+      setMsg('合成完成，先看看效果',true);
+      const name=(r.file||'').split('/').pop();
+      $('video').src=API+'/api/video/file?name='+encodeURIComponent(name);
+      $('prev').classList.add('on');
+      // 预览出现在滚动区底部，主动带到眼前，不用自己往下滚
+      $('prev').scrollIntoView({block:'nearest',behavior:'smooth'});
+    }else{setMsg((r&&r.error)||'合成失败');}
+  }catch(e){setMsg('合成失败：'+(e.message||e));}
+  btn.disabled=false;
+};
+
+$('save').onclick=async()=>{
+  if(!LAST)return;
+  const title=$('title').value.trim()||'配乐视频';
+  setMsg('正在存草稿…');
+  try{
+    const body={file:LAST.file,title,desc:''};
+    const r=await fetch(API+'/api/video/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(x=>x.json());
+    if(r.ok){setMsg('已存草稿（自动扣留，去草稿箱看过再放行）',true);$('save').disabled=true;}
+    else setMsg('存草稿失败：'+(r.reason||r.error||''));
+  }catch(e){setMsg('存草稿失败：'+(e.message||e));}
+};
+
+loadAssets().then(()=>autoScript(true));
+window.addEventListener('blur',()=>setTimeout(hide,250));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+</script>
+</body>
+</html>

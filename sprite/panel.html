@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC",sans-serif;background:#0f1720;color:#e6edf3;width:380px;height:560px;overflow:hidden;user-select:none}
+  .head{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#131e2a;border-bottom:1px solid #223242;-webkit-app-region:drag}
+  .head b{font-size:13px;font-weight:600}
+  .head .dot{width:8px;height:8px;border-radius:50%;background:#3ddc97;box-shadow:0 0 8px #3ddc97}
+  .head .dot.off{background:#f59e0b;box-shadow:0 0 8px #f59e0b}
+  .head .x{-webkit-app-region:no-drag;cursor:pointer;color:#7d8fa3;font-size:16px;padding:2px 6px}
+  .head .x:hover{color:#fff}
+
+  /* 小精灵 */
+  .hero{height:168px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#173a3a 0%,#0f1720 70%);overflow:hidden}
+  .hero .halo{position:absolute;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#2dd4bf22,transparent 70%);animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+  .sprite{width:96px;height:96px;position:relative;animation:float 3.5s ease-in-out infinite;cursor:pointer;z-index:2}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .body{width:88px;height:88px;position:absolute;left:4px;top:6px;border-radius:46% 46% 44% 44%;
+    background:linear-gradient(160deg,#5eead4,#14b8a6 60%,#0d9488);box-shadow:0 8px 24px #14b8a655,inset 0 -6px 12px #00000022}
+  .antenna{position:absolute;left:46px;top:0;width:3px;height:12px;background:#5eead4}
+  .bulb{position:absolute;left:41px;top:-6px;width:13px;height:13px;border-radius:50%;background:#fcd34d;box-shadow:0 0 12px #fcd34d}
+  .eye{position:absolute;top:36px;width:17px;height:21px;border-radius:50%;background:#fff;overflow:hidden}
+  .eye.l{left:20px}.eye.r{right:20px}
+  .eye::after{content:"";position:absolute;width:9px;height:11px;border-radius:50%;background:#0f3a43;left:4px;top:6px;animation:blink 5s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+  .mouth{position:absolute;left:34px;top:60px;width:28px;height:14px;border-bottom:3px solid #0f5b58;border-radius:0 0 50% 50%}
+  .cheek{position:absolute;top:56px;width:10px;height:6px;border-radius:50%;background:#fb718566}
+  .cheek.l{left:12px}.cheek.r{right:12px}
+  .bubble{position:absolute;top:8px;right:12px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#a5f3fc;padding:5px 9px;border-radius:10px;z-index:3}
+
+  /* 状态卡 */
+  .stats{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{background:#16212d;border:1px solid #223242;border-radius:9px;padding:9px 10px}
+  .card .k{font-size:10px;color:#7d8fa3;margin-bottom:3px}
+  .card .v{font-size:12px;font-weight:600;color:#e6edf3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .v.ok{color:#3ddc97}.card .v.warn{color:#fbbf24}
+  .card.wide{grid-column:1/-1}
+
+  /* 日志 */
+  .logsec{margin:0 12px 8px;background:#0b131b;border:1px solid #1e2b3a;border-radius:9px;padding:8px 10px;height:96px;overflow:hidden}
+  .logsec .t{font-size:10px;color:#7d8fa3;margin-bottom:5px}
+  .logsec .line{font-size:10px;color:#93a4b8;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:monospace}
+  .logsec .line:first-of-type{color:#2dd4bf}
+
+  /* 菜单 */
+  .menu{padding:2px 12px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .m{background:#1a2837;border:1px solid #2a3d50;border-radius:8px;padding:9px 4px;text-align:center;cursor:pointer;transition:.15s}
+  .m:hover{background:#22384d;border-color:#14b8a6;transform:translateY(-1px)}
+  .m .i{font-size:17px;display:block;margin-bottom:3px}
+  .m .n{font-size:10px;color:#b8c7d6}
+  .m.primary{background:linear-gradient(135deg,#0d9488,#0f766e);border-color:#14b8a6}
+  .m.primary .n{color:#fff;font-weight:600}
+  .foot{position:absolute;bottom:6px;width:100%;text-align:center;font-size:9px;color:#4a5b6d}
+</style>
+</head>
+<body>
+  <div class="head">
+    <b>🐣 头条小精灵</b>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="dot" id="dot"></span>
+      <span class="x" id="close">✕</span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="halo"></div>
+    <div class="bubble" id="bubble">你好呀～</div>
+    <div class="sprite" id="sprite">
+      <div class="antenna"></div><div class="bulb"></div>
+      <div class="body"></div>
+      <div class="eye l"></div><div class="eye r"></div>
+      <div class="cheek l"></div><div class="cheek r"></div>
+      <div class="mouth"></div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="card"><div class="k">后台服务</div><div class="v ok" id="s-server">检测中</div></div>
+    <div class="card"><div class="k">登录态</div><div class="v" id="s-login">检测中</div></div>
+    <div class="card wide"><div class="k">今日策略</div><div class="v" id="s-strategy">检测中</div></div>
+    <div class="card wide"><div class="k">活动任务</div><div class="v" id="s-activity">检测中</div></div>
+  </div>
+
+  <div class="logsec">
+    <div class="t">最近执行日志</div>
+    <div id="logs"><div class="line">加载中…</div></div>
+  </div>
+
+  <div class="menu">
+    <div class="m primary" data-v="home"><span class="i">🖥️</span><span class="n">工作台</span></div>
+    <div class="m" data-v="login"><span class="i">🔐</span><span class="n">扫码登录</span></div>
+    <div class="m" data-v="activity"><span class="i">🏆</span><span class="n">活动任务</span></div>
+    <div class="m" data-v="brain"><span class="i">🧠</span><span class="n">AI 决策台</span></div>
+    <div class="m" data-v="drafts"><span class="i">📝</span><span class="n">草稿队列</span></div>
+    <div class="m" id="m-restart"><span class="i">🔄</span><span class="n">重启服务</span></div>
+  </div>
+  <div class="foot">点击空白处收起 · 右键菜单栏图标有更多</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const set = (id, text, cls='') => { const e=$(id); e.textContent=text; e.className='v '+cls; };
+
+  function refresh() {
+    window.sprite.snapshot().then((s) => {
+      $('#dot').className = 'dot' + (s.ok ? '' : ' off');
+      set('#s-server', s.ok ? `运行中 · ${s.protocol||''} 工具` : '未启动', s.ok?'ok':'warn');
+      const d = s.session?.daysLeft;
+      set('#s-login', d ? `已登录 · 剩 ${d} 天` : (s.session ? '已登录' : '需扫码'), d && d>7 ? 'ok':'warn');
+      set('#s-strategy', s.decision ? `${s.decision.status==='approved'?'✅ 已批准':'⏳ 待审核'} · ${(s.decision.summary||'').slice(0,22)}` : '暂无今日策略', s.decision?.status==='approved'?'ok':'');
+      set('#s-activity', s.decision?.activity ? `参与中 · ${s.decision.activity}` : '未在策略中', s.decision?.activity?'ok':'warn');
+      $('#logs').innerHTML = (s.logTail||[]).map((l)=>`<div class="line">${l.replace(/</g,'&lt;')}</div>`).join('') || '<div class="line">暂无日志</div>';
+      $('#bubble').textContent = s.ok ? (s.decision?.status==='approved'?'今天也有好好工作～':'等我审核完就开工～') : '服务没起来…';
+    }).catch(()=>{
+      set('#s-server','未启动','warn'); $('#dot').className='dot off';
+    });
+  }
+
+  document.querySelectorAll('.m[data-v]').forEach(el => el.onclick = () => {
+    window.sprite.open(el.dataset.v);
+  });
+  $('#m-restart').onclick = async () => {
+    $('#s-server').textContent = '重启中…';
+    await window.sprite.restart(); refresh();
+  };
+  $('#close').onclick = () => window.close();
+  $('#sprite').onclick = () => { $('#bubble').textContent = '摸摸头～ 🐣'; setTimeout(refresh, 1500); };
+
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>
